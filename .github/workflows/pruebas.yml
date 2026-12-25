@@ -1,0 +1,64 @@
+name: Pruebas
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: "pruebas-${{ github.ref }}", cancel-in-progress: true }
+
+env:
+  # Mismo Java con el que se compila y prueba localmente
+  PAQUETES: aapt apksigner zipalign dalvik-exchange libandroid-23-java android-sdk-platform-23 android-framework-res kotlin dict-freedict-spa-eng dict-freedict-eng-spa mythes-es hunspell-es wordnet-base openjdk-21-jdk-headless libandroid-json-org-java
+
+jobs:
+  interfaz:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends $PAQUETES calibre fonts-dejavu-core && echo "JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64" >> $GITHUB_ENV && echo "/usr/lib/jvm/java-21-openjdk-amd64/bin" >> $GITHUB_PATH
+      - run: pip install --break-system-packages pillow reportlab
+      - run: npm ci --prefix web && npm install --prefix test && sh web/build.sh
+      - run: cd test && npx playwright install --with-deps chromium
+      - run: test/run.sh e2e.js
+      - run: test/run.sh nuevo.js
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: capturas-interfaz, path: test/shots, retention-days: 7, if-no-files-found: ignore }
+
+  emulador:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { api: [33, 34, 35] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends $PAQUETES calibre fonts-dejavu-core && echo "JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64" >> $GITHUB_ENV && echo "/usr/lib/jvm/java-21-openjdk-amd64/bin" >> $GITHUB_PATH
+      - run: pip install --break-system-packages pillow reportlab && python3 test/make.py
+      - run: npm ci --prefix web && npm install --prefix test
+      # Llave desechable: la de verdad nunca está en el repositorio ni en GitHub.
+      - run: |
+          export KS_PASS=$(openssl rand -hex 12)
+          keytool -genkeypair -keystore hojea.keystore -alias hojea -keyalg RSA -keysize 2048 -validity 2 -storepass:env KS_PASS -dname CN=Pruebas
+          ./build.sh && DEBUG=1 ./build.sh
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          disable-animations: false
+          script: node test/emulador.js
+      # Hoja de miniaturas en el registro, para revisar la corrida sin descargar nada
+      - if: always()
+        run: python3 test/miniaturas.py test/emulador
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "emulador-api-${{ matrix.api }}", path: test/emulador, retention-days: 7, if-no-files-found: ignore }

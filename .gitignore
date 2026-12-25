@@ -1,0 +1,10 @@
+web/node_modules/
+web/www/
+out/
+dist/
+*.keystore
+*.password
+test/files/
+test/shots/
+test/node_modules/
+test/emulador/

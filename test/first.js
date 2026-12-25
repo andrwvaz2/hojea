@@ -1,0 +1,14 @@
+const { start } = require('./lib.js');
+(async () => { const t = await start(); const { page, shot, imp, state } = t;
+  await page.waitForTimeout(500); await shot('01-vacia');
+  console.log(await imp(['trenes.epub', 'jardin.epub', 'marea.epub', 'viejo.epub', 'manual.pdf', 'clave.pdf', 'grande.pdf', 'sin_datos_2024.pdf', 'falso.epub', 'nota.txt', 'drm.epub', 'trenes.epub']));
+  await page.waitForFunction(() => document.querySelectorAll('.card').length === 9 && document.querySelectorAll('.card img').length >= 6, null, { timeout: 30000 }).catch(() => console.log('timeout cards'));
+  await page.waitForTimeout(1500); await shot('02-biblioteca');
+  for (const b of Object.values((await state()).books)) console.log(b.type, b.title, '|', b.author, '|', b.ready, !!b.cover, b.color);
+  await page.click('.card:has-text("trenes")'); await page.waitForTimeout(1200); await shot('03-epub-portada');
+  await page.touchscreen.tap(200, 450); await page.waitForTimeout(500);
+  await page.touchscreen.tap(380, 450); await page.waitForTimeout(900); await shot('04-epub-texto');
+  await page.touchscreen.tap(380, 450); await page.waitForTimeout(500); await page.touchscreen.tap(200, 450); await page.waitForTimeout(500); await shot('05-epub-menu');
+  await page.click('[data-act=look]'); await page.waitForTimeout(500); await shot('06-epub-look');
+  console.log('ERR', t.errs, 'EXT', t.ext, 'title', await page.title(), 'HACK', await page.evaluate(() => window.HACK));
+  await t.br.close(); })();

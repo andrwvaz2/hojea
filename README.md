@@ -99,4 +99,6 @@ Guarda `hojea.keystore` y su contraseña fuera del repositorio. Sin esa llave no
 
 Hojea se distribuye bajo la [GPL-3.0](LICENSE). Incluye código, tipografías y diccionarios de terceros (PDF.js, foliate-js, fflate, Material Color Utilities, Material Symbols, Literata, Google Sans Flex, Atkinson Hyperlegible, FreeDict, RLA-ES, Hunspell-es y WordNet); sus licencias van dentro del APK en `licenses/` y `dict/licencias/`.
 
-Si te sirve, puedes apoyar el proyecto en [Ko-fi](https://ko-fi.com/andrwv).
+Si te sirve, puedes apoyar el proyecto:
+
+[<img src="marca/kofi.gif" alt="Apóyame en Ko-fi" width="300">](https://ko-fi.com/andrwv)

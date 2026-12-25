@@ -14,7 +14,7 @@ rm -rf out && mkdir -p out/classes out/assets dist
 sh web/build.sh && cp -r web/www out/assets/www
 kotlinc -no-jdk -no-stdlib -jvm-target 1.6 -cp $JAR:$STD android/src -d out/classes
 dalvik-exchange --dex --min-sdk-version=26 --output=out/classes.dex out/classes $STD
-OUT=dist/Hojea-1.1.2.apk; MODE=
+OUT=dist/Hojea-1.1.3.apk; MODE=
 if [ -n "${DEBUG:-}" ]; then OUT=dist/Hojea-debug.apk; MODE=--debug-mode; fi
 aapt package $MODE -f -M android/AndroidManifest.xml -S android/res -A out/assets -I $RES -0 woff2 -0 bcmap -F out/raw.apk
 (cd out && aapt add raw.apk classes.dex >/dev/null)

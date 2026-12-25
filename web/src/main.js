@@ -237,7 +237,7 @@ function settingsHtml() {
   const pals = (env.palette ? [['system', 'Fondo de pantalla']] : []).concat(SEEDS);
   const curPal = S.palette === 'system' && !env.palette ? SEEDS[0][0] : S.palette;
   return `<header class="big"><h1>Ajustes</h1></header>
-  <section class="group"><button class="kofi" data-act="kofi"><span class="cup">${icon('coffee')}</span><span><b>Invítame un café</b><small>Hojea es gratis y sin anuncios. Si te sirve, puedes apoyar en Ko-fi.</small></span>${icon('open')}</button></section>
+  <section class="group"><button class="kofi" data-act="kofi"><span class="cup">${icon('coffee')}</span><span><b>Invítame un café</b><small>Hojea es gratis y sin anuncios. Si te sirve, puedes apoyar en Ko-fi.</small></span>${icon('open')}</button><button class="kofi-banner" data-act="kofi"><img src="/kofi.gif" alt="Apóyame en Ko-fi"></button></section>
   <section class="group"><h2 class="gt">Apariencia</h2><div class="set">
     <div class="it col"><b>Tema de la app</b>${seg('mode', [['auto', 'Sistema', 'auto'], ['light', 'Claro', 'sun'], ['dark', 'Oscuro', 'moon']], S.mode)}</div>
     <div class="it" data-act="toggle" data-k="black" role="button" tabindex="0">${icon('contrast')}<div><b>Negro puro</b><p>Fondo negro real en modo oscuro, para pantallas OLED</p></div>${sw('black', S.black)}</div>

@@ -63,7 +63,7 @@ const centre = async () => { const [W, H] = await size(); sh(`input tap ${W / 2 
   try { sh('content call --method scan_volume --uri content://media --arg external_primary'); } catch (e) {}
 
   await section('Instalación', async () => {
-    T('el APK normal se instala', /Success/.test(adb('install', '-r', path.join(ROOT, 'dist/Hojea-1.1.2.apk')))); launch(); await w(6000);
+    T('el APK normal se instala', /Success/.test(adb('install', '-r', path.join(ROOT, 'dist/Hojea-1.1.3.apk')))); launch(); await w(6000);
     T('abre y sigue viva', !!pid() && front().includes(PKG), front()); shot('01-apk-normal');
     T('no tiene permiso de internet', !/android\.permission\.INTERNET/.test(sh(`dumpsys package ${PKG}`)));
     adb('uninstall', PKG); adb('install', path.join(ROOT, 'dist/Hojea-debug.apk')); launch(); await attach();

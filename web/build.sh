@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 rm -rf www && mkdir -p www/fonts www/pdf
 npx esbuild src/main.js --bundle --format=iife --target=chrome80 --minify --loader:.svg=text --charset=utf8 --outfile=www/app.js --log-level=warning
 npx esbuild src/style.css --minify --target=chrome80 --outfile=www/style.css --log-level=warning
-cp static/index.html www/
+cp static/index.html ../marca/kofi.gif www/
 F=node_modules/@fontsource-variable; A=node_modules/@fontsource/atkinson-hyperlegible/files
 cp $F/google-sans-flex/files/google-sans-flex-latin-rond-normal.woff2 www/fonts/sans.woff2
 cp $F/literata/files/literata-latin-wght-normal.woff2 www/fonts/literata.woff2

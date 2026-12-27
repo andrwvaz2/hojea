@@ -22,6 +22,8 @@ import android.view.MenuItem
 import android.view.View
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.Proxy
 import android.webkit.WebResourceRequest
@@ -84,6 +86,13 @@ class MainActivity : Activity() {
         }
         web.addJavascriptInterface(Bridge(), "Native")
         web.setWebViewClient(Client())
+        web.setWebChromeClient(object : WebChromeClient() { // <input type=file>: elegir la portada
+            override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
+                chooser?.onReceiveValue(null); chooser = callback
+                try { startActivityForResult(params.createIntent(), REQ_IMAGE) } catch (e: Exception) { chooser = null; return false }
+                return true
+            }
+        })
         web.setOnApplyWindowInsetsListener { _, wi ->
             // Los márgenes "estables" no cambian al ocultar las barras, así el texto no brinca.
             val d = resources.displayMetrics.density
@@ -171,6 +180,7 @@ class MainActivity : Activity() {
 
     private fun back() = web.evaluateJavascript("window.onBack ? onBack() : false") { r -> if (r != "true") finish() }
 
+    private var chooser: ValueCallback<Array<Uri>>? = null
     private var backCallback: Any? = null
     private var backOn = false
 
@@ -364,6 +374,9 @@ class MainActivity : Activity() {
     private fun pickFolder() = start(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), REQ_FOLDER)
 
     override fun onActivityResult(req: Int, result: Int, data: Intent?) {
+        if (req == REQ_IMAGE) { // también al cancelar: sin respuesta, el WebView no vuelve a abrir el selector
+            chooser?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data)); chooser = null; return
+        }
         if (result != RESULT_OK || data == null) return
         if (req == REQ_FILES) {
             val uris = ArrayList<Uri>()
@@ -465,6 +478,7 @@ class MainActivity : Activity() {
         private const val ORIGIN = "https://appassets.androidplatform.net"
         private const val REQ_FILES = 1
         private const val REQ_FOLDER = 2
+        private const val REQ_IMAGE = 3
         private const val FLAG_DRAWS_SYSTEM_BARS = WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS
     }
 }

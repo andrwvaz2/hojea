@@ -340,6 +340,7 @@ function detail(id) {
     <div class="set"><div class="it" data-act="finish" data-id="${id}" role="button" tabindex="0">${icon('done')}<div><b>${b.finished ? 'Marcar como no terminado' : 'Marcar como terminado'}</b></div></div>
     <div class="it" data-act="restart" data-id="${id}" role="button" tabindex="0">${icon('restart')}<div><b>Empezar desde cero</b></div></div>
     <div class="it" data-act="rename" data-id="${id}" role="button" tabindex="0">${icon('edit')}<div><b>Editar título y autor</b></div></div>
+    <div class="it" data-act="cover" data-id="${id}" role="button" tabindex="0">${icon('image')}<div><b>Cambiar portada</b></div></div>
     <div class="it err" data-act="delete" data-id="${id}" role="button" tabindex="0">${icon('del')}<div><b>Quitar de la biblioteca</b></div></div></div>`);
   return el;
 }
@@ -482,6 +483,7 @@ const ACT = {
   rename: async d => { pop(); const b = db.books[d.id];
     const f = await dialog('Editar datos', `<input class="field" name="title" value="${esc(b.title)}" aria-label="Título" placeholder="Título"><input class="field" name="author" value="${esc(b.author)}" aria-label="Autor" placeholder="Autor">`, 'Guardar');
     if (f && f.title.trim()) { patchBook(d.id, { title: f.title.trim(), author: f.author.trim() }); render(true); } },
+  cover: d => { if (!db.books[d.id].ready) return toast('Este libro se está preparando'); pickCover(d.id); },
   delete: async d => { pop(); const b = db.books[d.id], n = Object.values(db.marks).filter(m => m.book === d.id).length;
     if (!await dialog('¿Quitar este libro?', `<p>Se borrarán la copia de “${esc(b.title)}”, tu avance${n ? ` y ${n} nota${n > 1 ? 's' : ''} o marcador${n > 1 ? 'es' : ''}` : ''}. El archivo original de tu teléfono no se toca.</p>`, 'Quitar')) return;
     call('deleteBook', { id: d.id }); delete db.books[d.id]; for (const k in db.marks) if (db.marks[k].book === d.id) delete db.marks[k];
@@ -522,7 +524,8 @@ document.addEventListener('click', e => {
 });
 { // mantener presionado abre las opciones del libro
   let t; const stop = () => clearTimeout(t);
-  document.addEventListener('touchstart', e => { const c = e.target.closest('[data-hold]'); stop(); if (c && e.touches.length === 1) t = setTimeout(() => { held = performance.now(); detail(c.dataset.id); }, 480); }, { passive: true });
+  document.addEventListener('touchstart', e => { const c = e.target.closest('[data-hold]'); stop(); held = 0; // un toque nuevo no hereda la pulsación larga anterior
+    if (c && e.touches.length === 1) t = setTimeout(() => { held = performance.now(); detail(c.dataset.id); }, 480); }, { passive: true });
   document.addEventListener('touchmove', stop, { passive: true }); document.addEventListener('touchend', () => { stop(); if (held) held = performance.now(); }); document.addEventListener('touchcancel', stop);
   document.addEventListener('contextmenu', e => { if (!/^(INPUT|TEXTAREA)$/.test(e.target.tagName) && !(e.target.closest && e.target.closest('.textLayer'))) e.preventDefault(); });
 }
@@ -548,6 +551,17 @@ function shrink(img, w, h) {
   const W = Math.min(480, w), H = Math.min(960, Math.round(h * W / w)), c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.drawImage(img, 0, 0, W, H); return c;
 }
+const saveCover = (id, c) => { call('setCover', { id, data: c.toDataURL('image/jpeg', 0.86).split(',')[1] }); return { cover: Date.now(), color: colorOf(c) }; };
+function pickCover(id) {
+  const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/*';
+  input.onchange = async () => {
+    const src = input.files[0] && URL.createObjectURL(input.files[0]); if (!src) return;
+    try { const im = new Image(); im.src = src; await im.decode(); patchBook(id, saveCover(id, shrink(im, im.naturalWidth || 480, im.naturalHeight || 720))); pop(); render(true); toast('Portada cambiada'); }
+    catch (e) { toast('No se pudo leer esa imagen'); }
+    URL.revokeObjectURL(src);
+  };
+  input.click();
+}
 let chain = Promise.resolve();
 const prepare = id => (chain = chain.then(() => meta(id)).catch(e => console.error('datos', e)));
 async function meta(id) {
@@ -564,7 +578,7 @@ async function meta(id) {
       const m = await info(id); if (m.title) patch.title = m.title; if (m.author) patch.author = m.author;
       if (m.cover) try { const im = new Image(); im.src = url(id, m.cover); await im.decode(); c = shrink(im, im.naturalWidth || 480, im.naturalHeight || 720); } catch (e) { /* portada ilegible */ }
     }
-    if (c) { call('setCover', { id, data: c.toDataURL('image/jpeg', 0.86).split(',')[1] }); patch.cover = Date.now(); patch.color = colorOf(c); }
+    if (c) Object.assign(patch, saveCover(id, c));
   } catch (e) { console.warn('sin datos del libro', e && e.name, e && e.message); }
   patchBook(id, patch);
   if (!R) render(true);

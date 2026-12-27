@@ -18,6 +18,7 @@ import sun from '@material-symbols/svg-400/rounded/light_mode-fill.svg';
 import text from '@material-symbols/svg-400/rounded/match_case.svg';
 import close from '@material-symbols/svg-400/rounded/close.svg';
 import del from '@material-symbols/svg-400/rounded/delete.svg';
+import image from '@material-symbols/svg-400/rounded/image.svg';
 import edit from '@material-symbols/svg-400/rounded/edit.svg';
 import check from '@material-symbols/svg-400/rounded/check.svg';
 import done from '@material-symbols/svg-400/rounded/check_circle.svg';
@@ -56,5 +57,5 @@ import notes_ from '@material-symbols/svg-400/rounded/sticky_note_2-fill.svg';
 import notesO_ from '@material-symbols/svg-400/rounded/sticky_note_2.svg';
 import clock_ from '@material-symbols/svg-400/rounded/schedule.svg';
 const I = { headphones: headphones_, play: play_, pause: pause_, next: next_, prev: prev_, timer: timer_, voice: voice_, copy: copy_, share: share_, dict: dict_, note: note_, stats: stats_, statsO: statsO_, fire: fire_, web: web_, notes: notes_, notesO: notesO_, clock: clock_, library, libraryO, bookmark, bookmarkO, bookmarks, bookmarksO, settings, settingsO, add, search, sort, grid, list, back, toc,
-  moon, sun, text, close, del, edit, check, done, restart, file, folder, coffee, book, palette, contrast, auto, shield, open, minus, undo, zoomin, zoomout, justify, awake };
+  moon, sun, text, close, del, edit, image, check, done, restart, file, folder, coffee, book, palette, contrast, auto, shield, open, minus, undo, zoomin, zoomout, justify, awake };
 export const icon = n => I[n].replace('<svg ', '<svg class="i" aria-hidden="true" ').replace(/ (width|height)="\d+"/g, '');

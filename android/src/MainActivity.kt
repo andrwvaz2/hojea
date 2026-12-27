@@ -22,6 +22,8 @@ import android.view.MenuItem
 import android.view.View
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
+import java.lang.reflect.InvocationHandler
+import java.lang.reflect.Proxy
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -85,9 +87,19 @@ class MainActivity : Activity() {
         web.setOnApplyWindowInsetsListener { _, wi ->
             // Los márgenes "estables" no cambian al ocultar las barras, así el texto no brinca.
             val d = resources.displayMetrics.density
+            var t = wi.stableInsetTop; var b = wi.stableInsetBottom; var l = wi.stableInsetLeft; var r = wi.stableInsetRight
+            // La app dibuja junto a la cámara, así que su hueco también es margen (Android 9+).
+            // shortcut: PDF y cómic ocupan todo el ancho; añadir margen ahí si la cámara llega a tapar algo.
+            if (Build.VERSION.SDK_INT >= 28) reflect {
+                val cut = wi.javaClass.getMethod("getDisplayCutout").invoke(wi)
+                if (cut != null) {
+                    fun safe(side: String) = cut.javaClass.getMethod("getSafeInset$side").invoke(cut) as Int
+                    t = maxOf(t, safe("Top")); b = maxOf(b, safe("Bottom")); l = maxOf(l, safe("Left")); r = maxOf(r, safe("Right"))
+                }
+            }
             insets = JSONObject()
-                .put("t", Math.round(wi.stableInsetTop / d)).put("b", Math.round(wi.stableInsetBottom / d))
-                .put("l", Math.round(wi.stableInsetLeft / d)).put("r", Math.round(wi.stableInsetRight / d))
+                .put("t", Math.round(t / d)).put("b", Math.round(b / d))
+                .put("l", Math.round(l / d)).put("r", Math.round(r / d))
             emit("config", config())
             wi
         }
@@ -151,9 +163,38 @@ class MainActivity : Activity() {
         return super.dispatchKeyEvent(e)
     }
 
+    // Antes de Android 13. Desde ahí llega por setBack().
     override fun onBackPressed() {
         if (!uiReady) { super.onBackPressed(); return }
-        web.evaluateJavascript("window.onBack ? onBack() : false") { r -> if (r != "true") finish() }
+        back()
+    }
+
+    private fun back() = web.evaluateJavascript("window.onBack ? onBack() : false") { r -> if (r != "true") finish() }
+
+    private var backCallback: Any? = null
+    private var backOn = false
+
+    // Solo se registra cuando hay algo que cerrar; sin él, Android anima la salida de la app.
+    // Por reflexión: el android.jar con el que se compila es anterior a estas clases.
+    private fun setBack(on: Boolean) {
+        if (Build.VERSION.SDK_INT < 33 || on == backOn) return
+        reflect {
+            val type = Class.forName("android.window.OnBackInvokedCallback")
+            val owner = Class.forName("android.window.OnBackInvokedDispatcher")
+            val dispatcher = javaClass.getMethod("getOnBackInvokedDispatcher").invoke(this)
+            val callback = backCallback ?: Proxy.newProxyInstance(type.classLoader, arrayOf(type), InvocationHandler { p, method, args ->
+                when (method.name) {
+                    "onBackInvoked" -> { back(); null }
+                    "hashCode" -> System.identityHashCode(p)
+                    "equals" -> p === args[0]
+                    "toString" -> "Atrás"
+                    else -> null
+                }
+            }).also { backCallback = it }
+            if (on) owner.getMethod("registerOnBackInvokedCallback", Integer.TYPE, type).invoke(dispatcher, 0, callback)
+            else owner.getMethod("unregisterOnBackInvokedCallback", type).invoke(dispatcher, callback)
+            backOn = on
+        }
     }
 
     // ---------- interfaz <-> sistema ----------
@@ -206,6 +247,7 @@ class MainActivity : Activity() {
                 "ready" -> { runOnUiThread { uiReady = true; pending.forEach { send(it.first, it.second) }; pending.clear() }; config() }
                 "pickFiles" -> { runOnUiThread { pickFiles() }; true }
                 "pickFolder" -> { runOnUiThread { pickFolder() }; true }
+                "back" -> { val on = a.getBoolean("on"); runOnUiThread { setBack(on) }; true }
                 "openUrl" -> { runOnUiThread { openUrl(a.getString("url")) }; true }
                 "tts" -> { runOnUiThread { speech.command(a) }; true }
                 "copy" -> {

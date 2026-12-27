@@ -115,6 +115,12 @@ export async function info(id) {
 }
 
 const FONTS = `
+@font-face{font-family:"Hj Literata";src:url(/fonts/literata-ext.woff2);font-weight:200 900;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20C0,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Hj Literata";src:url(/fonts/literata-italic-ext.woff2);font-weight:200 900;font-style:italic;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20C0,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Hj Sans";src:url(/fonts/sans-ext.woff2);font-weight:1 1000;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20C0,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Hj Atkinson";src:url(/fonts/atkinson-ext.woff2);unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20C0,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Hj Atkinson";src:url(/fonts/atkinson-italic-ext.woff2);font-style:italic;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20C0,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Hj Atkinson";src:url(/fonts/atkinson-bold-ext.woff2);font-weight:700;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20C0,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:"Hj Literata";src:url(/fonts/literata.woff2);font-weight:200 900}
 @font-face{font-family:"Hj Literata";src:url(/fonts/literata-italic.woff2);font-weight:200 900;font-style:italic}
 @font-face{font-family:"Hj Sans";src:url(/fonts/sans.woff2);font-weight:1 1000}
@@ -158,6 +164,8 @@ export class EpubView {
     if (!doc || !doc.documentElement || doc.querySelector('parsererror') || !doc.body) doc = await this.navigate(src + '?html');
     if (gen !== this.gen) return;
     this.i = i; this.doc = doc; this.tail = this.layer = this.lit = null; this.sel = null; this.hooks.select(null); this.win = this.frame.contentWindow;
+    const html = doc.documentElement; // sin idioma declarado no hay guiones al justificar
+    if (this.info.lang && !html.getAttribute('lang') && !html.getAttribute('xml:lang')) html.setAttribute('lang', this.info.lang);
     this.relativeSizes();
     this.styleEl = doc.createElementNS('http://www.w3.org/1999/xhtml', 'style');
     (doc.head || doc.documentElement).appendChild(this.styleEl);
@@ -327,7 +335,7 @@ p{orphans:2;widows:2}h1,h2,h3,h4{break-after:avoid;hyphens:manual;text-align:inh
     });
     return r;
   }
-  section() { const t = this.toc[this.tocIndex()]; return t ? t.label : ''; }
+  section() { const t = this.toc[this.tocIndex()], l = t ? t.label : ''; return /^([IVXLCDM]+|\d+)\.?$/.test(l) ? 'Capítulo ' + l.replace('.', '') : l; }
   label() { return this.pages > 1 ? `Página ${this.page + 1} de ${this.pages} del capítulo` : 'Capítulo de una página'; }
   seekLabel(p) {
     const x = p * this.total; let i = 0;

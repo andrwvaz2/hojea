@@ -42,7 +42,7 @@ import play_ from '@material-symbols/svg-400/rounded/play_arrow-fill.svg';
 import pause_ from '@material-symbols/svg-400/rounded/pause-fill.svg';
 import next_ from '@material-symbols/svg-400/rounded/skip_next-fill.svg';
 import prev_ from '@material-symbols/svg-400/rounded/skip_previous-fill.svg';
-import timer_ from '@material-symbols/svg-400/rounded/bedtime.svg';
+import timer_ from '@material-symbols/svg-400/rounded/tune.svg';
 import voice_ from '@material-symbols/svg-400/rounded/record_voice_over.svg';
 import copy_ from '@material-symbols/svg-400/rounded/content_copy.svg';
 import share_ from '@material-symbols/svg-400/rounded/share.svg';

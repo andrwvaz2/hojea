@@ -49,6 +49,6 @@ export async function lookup(text, lang) {
   const [sin, esen, enes, defs] = await Promise.all([first('sin', es), first('es-en', es), first('en-es', en), first('en', en)]);
   const uniq = l => Array.from(new Set(l.map(x => x[1]).join('|').split('|'))).filter(Boolean);
   const sec = (t, l, n) => (l.length ? `<section><h3>${t}${norm(l[0][0]) !== norm(w) ? ` · <b>${esc(l[0][0])}</b>` : ''}</h3><ol>${uniq(l).slice(0, n).map(x => `<li>${esc(x)}</li>`).join('')}</ol></section>` : '');
-  const A = sec('Sinónimos', sin, 6) + sec('Español → inglés', esen, 6), B = sec('Inglés → español', enes, 6) + sec('Definición en inglés', defs, 6);
+  const A = sec('Sinónimos', sin, 6) + sec('Español a inglés', esen, 6), B = sec('Inglés a español', enes, 6) + sec('Definición en inglés', defs, 6);
   return { word: w, html: /^en/i.test(lang) ? B + A : A + B };
 }

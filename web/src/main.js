@@ -41,8 +41,17 @@ function applyTheme() {
   bars();
 }
 function bars() {
+  placeToast(); syncBack();
   const rd = R && readerColors();
   call('bars', { dark: rd ? rd.dark : isDark(), hidden: !!(R && !R.chrome), awake: !!(R && S.awake), own: !!(R && !layers.length) });
+}
+function placeToast() { // en el lector depende de qué hay abajo: menú, controles de voz o nada
+  const t = $('#toast'); if (t) t.style.bottom = R ? `calc(var(--sab) + ${R.chrome ? 176 : R.root.classList.contains('floating') ? 104 : 56}px)` : '';
+}
+let backOn = false;
+function syncBack() { // lo mismo que atiende onBack(): así Android sabe si Atrás es de Hojea o sale de la app
+  const on = !!(layers.length || R || query !== null || tab !== 'library' || filter !== 'all');
+  if (on !== backOn) { backOn = on; call('back', { on }); }
 }
 const bookVars = b => cssVars(scheme(b.color || source(), isDark(), false));
 
@@ -54,7 +63,7 @@ function readerColors() {
 }
 
 // ---------------------------------------------------------------- piezas
-const wave = (p, live) => `<span class="wave${live ? ' live' : ''}${p >= 0.995 ? ' full' : ''}" style="--p:${p}" role="progressbar" aria-valuenow="${Math.round(p * 100)}" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></span>`;
+const wave = (p, live) => `<span class="wave${live ? ' live' : ''}${p >= 0.995 ? ' full' : ''}" style="--p:${p < 0.005 ? 0 : p}" role="progressbar" aria-valuenow="${Math.round(p * 100)}" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></span>`;
 const btn = (act, ic, label, cls = '') => `<button class="ib ${cls}" data-act="${act}" aria-label="${label}" title="${label}">${icon(ic)}</button>`;
 function cover(b, cls = '') {
   if (b.cover) return `<div class="cover ${cls}"><img src="/covers/${b.id}.jpg?${b.cover}" alt="" loading="lazy" decoding="async"></div>`;
@@ -132,7 +141,7 @@ const secsLeft = (b, p = b.progress) => (b.time > 90 && b.gain > 0.01 && p < 1 ?
 const left = (b, p) => { const s = secsLeft(b, p); return s ? `faltan ~${dur(s)} · ` : ''; };
 function statsHtml() {
   const all = Object.values(db.days), t = stats.day(), goal = S.goal * 60, k = Math.min(1, t.s / goal), l = stats.series(range), i = bar < 0 ? l.length - 1 : bar, st = stats.streak();
-  const total = all.reduce((a, d) => a + d.s, 0), days = all.filter(d => d.s >= 60).length, done = books().filter(b => b.finished).length, pages = all.reduce((a, d) => a + d.p, 0);
+  const total = all.reduce((a, d) => a + d.s, 0), days = all.filter(d => d.s > 0).length, done = books().filter(b => b.finished).length, pages = all.reduce((a, d) => a + d.p, 0);
   const bl = books().filter(b => b.time >= 60).sort((a, b) => b.time - a.time).slice(0, 12), sum = l.reduce((a, x) => a + x.s, 0);
   const tiles = [[total ? dur(total) : '0 min', 'Tiempo total'], [days ? dur(total / days) : '0 min', 'Promedio por día leído'], [pages.toLocaleString('es-MX'), 'Páginas pasadas'], [done, done === 1 ? 'Libro terminado' : 'Libros terminados'], [stats.best(), 'Mejor racha, en días'], [Object.values(db.marks).filter(m => m.kind).length, 'Subrayados']];
   return `<header class="big"><h1>Lectura</h1></header>
@@ -199,7 +208,7 @@ function float() { // barra inferior: acciones sobre la selección o controles d
     <div class="acts2">${[['hlnote', 'note', 'Nota'], ['dict', 'dict', 'Diccionario'], ['listenhere', 'headphones', 'Escuchar'], ['copy', 'copy', 'Copiar']].filter(x => x[0] !== 'listenhere' || reflow(db.books[R.id])).map(([a, i, t]) => `<button data-act="${a}">${icon(i)}<span>${t}</span></button>`).join('')}</div>`;
   else if (R.voice) h = `<div class="vc">${btn('vopts', 'timer', 'Velocidad, voz y temporizador')}${btn('vprev', 'prev', 'Frase anterior')}<button class="big2" data-act="vtoggle" aria-label="${R.voice.playing ? 'Pausar' : 'Seguir'}">${icon(R.voice.playing ? 'pause' : 'play')}</button>${btn('vnext', 'next', 'Frase siguiente')}${btn('vstop', 'close', 'Terminar lectura en voz alta')}</div>`;
   f.hidden = !h; if (h !== R.floatHtml) { f.innerHTML = h; R.floatHtml = h; }
-  R.root.classList.toggle('floating', !!h); f.classList.toggle('up', !!(R.sel && R.sel.low));
+  R.root.classList.toggle('floating', !!h); placeToast(); f.classList.toggle('up', !!(R.sel && R.sel.low));
 }
 function addHighlight(color) {
   const s = R.sel; if (!s) return null;
@@ -237,7 +246,7 @@ function settingsHtml() {
   const pals = (env.palette ? [['system', 'Fondo de pantalla']] : []).concat(SEEDS);
   const curPal = S.palette === 'system' && !env.palette ? SEEDS[0][0] : S.palette;
   return `<header class="big"><h1>Ajustes</h1></header>
-  <section class="group"><button class="kofi" data-act="kofi"><span class="cup">${icon('coffee')}</span><span><b>Invítame un café</b><small>Hojea es gratis y sin anuncios. Si te sirve, puedes apoyar en Ko-fi.</small></span>${icon('open')}</button><button class="kofi-banner" data-act="kofi"><img src="/kofi.gif" alt="Apóyame en Ko-fi"></button></section>
+  <section class="group"><button class="kofi" data-act="kofi"><span class="cup">${icon('coffee')}</span><span><b>Invítame un café</b><small>Hojea es gratis y sin anuncios. Si te sirve, puedes apoyar en Ko-fi.</small></span>${icon('open')}</button></section>
   <section class="group"><h2 class="gt">Apariencia</h2><div class="set">
     <div class="it col"><b>Tema de la app</b>${seg('mode', [['auto', 'Sistema', 'auto'], ['light', 'Claro', 'sun'], ['dark', 'Oscuro', 'moon']], S.mode)}</div>
     <div class="it" data-act="toggle" data-k="black" role="button" tabindex="0">${icon('contrast')}<div><b>Negro puro</b><p>Fondo negro real en modo oscuro, para pantallas OLED</p></div>${sw('black', S.black)}</div>
@@ -275,6 +284,7 @@ function render(keep) {
   $('#nav').innerHTML = TABS.map(([k, t, ic]) => `<button class="${tab === k ? 'on' : ''}" data-act="tab" data-k="${k}" aria-current="${tab === k ? 'page' : 'false'}"><i>${icon(tab === k ? ic : ic + 'O')}</i>${t}</button>`).join('');
   const ch = $('.chip.on', m); if (ch && tab === 'library') ch.parentNode.scrollLeft = ch.offsetLeft - ch.parentNode.offsetLeft - 60;
   $('#fab').hidden = tab !== 'library' || !books().length || query !== null;
+  syncBack();
 }
 
 // ---------------------------------------------------------------- hojas, diálogos, avisos
@@ -303,12 +313,12 @@ function dialog(title, body, ok, cancel = 'Cancelar') {
     const f = $('input,textarea', el); if (f) f.focus();
   });
 }
-function push(el) { layers.push(el); tint(el); document.body.appendChild(el); el.addEventListener('click', e => { if (e.target === el) pop(el); }); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in'))); bars(); }
+function push(el) { layers.push(el); document.body.classList.add('layered'); tint(el); document.body.appendChild(el); el.addEventListener('click', e => { if (e.target === el) pop(el); }); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in'))); bars(); }
 // Sobre un libro abierto, los paneles siguen el color de la página y no el de la app.
 function tint(el) { if (R) { const c = readerColors(); el.style.cssText = cssVars(scheme(source(), c.dark, false)) + `;color:var(--on-surface);color-scheme:${c.dark ? 'dark' : 'light'}`; } }
 function pop(el = layers[layers.length - 1]) {
   const i = layers.indexOf(el); if (i < 0) return false;
-  layers.splice(i, 1); el.classList.remove('in'); el.style.pointerEvents = 'none'; setTimeout(() => el.remove(), 260); bars();
+  layers.splice(i, 1); document.body.classList.toggle('layered', layers.length > 0); el.classList.remove('in'); el.style.pointerEvents = 'none'; setTimeout(() => el.remove(), 260); bars();
   if (el.closed) el.closed();
   return true;
 }
@@ -316,7 +326,7 @@ const popAll = () => { while (layers.length) pop(); };
 let toastT;
 function toast(text, action, fn) {
   const t = $('#toast'); clearTimeout(toastT);
-  t.style.bottom = R ? `calc(var(--sab) + ${R.chrome ? 176 : 56}px)` : '';
+  placeToast();
   t.innerHTML = `<span>${esc(text)}</span>${action ? `<button>${action}</button>` : ''}`;
   if (action) $('button', t).onclick = () => { t.className = ''; fn(); };
   t.className = 'in'; toastT = setTimeout(() => { t.className = ''; }, action ? 5000 : 3200);

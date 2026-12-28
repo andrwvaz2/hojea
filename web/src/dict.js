@@ -1,4 +1,4 @@
-// Diccionario sin conexión: sinónimos, español-inglés y definiciones en inglés.
+// Diccionario sin conexión: definiciones y sinónimos en español, español-inglés y definiciones en inglés.
 import { esc } from './native.js';
 const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const files = new Map();
@@ -46,9 +46,9 @@ export async function lookup(text, lang) {
   const w = text.trim().toLowerCase().replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '');
   if (!w) return { word: '', html: '' };
   const es = await spanish(w), en = await english(w);
-  const [sin, esen, enes, defs] = await Promise.all([first('sin', es), first('es-en', es), first('en-es', en), first('en', en)]);
+  const [def, sin, esen, enes, defs] = await Promise.all([first('es', es), first('sin', es), first('es-en', es), first('en-es', en), first('en', en)]);
   const uniq = l => Array.from(new Set(l.map(x => x[1]).join('|').split('|'))).filter(Boolean);
   const sec = (t, l, n) => (l.length ? `<section><h3>${t}${norm(l[0][0]) !== norm(w) ? ` · <b>${esc(l[0][0])}</b>` : ''}</h3><ol>${uniq(l).slice(0, n).map(x => `<li>${esc(x)}</li>`).join('')}</ol></section>` : '');
-  const A = sec('Sinónimos', sin, 6) + sec('Español a inglés', esen, 6), B = sec('Inglés a español', enes, 6) + sec('Definición en inglés', defs, 6);
+  const A = sec('Definición', def, 6) + sec('Sinónimos', sin, 6) + sec('Español a inglés', esen, 6), B = sec('Inglés a español', enes, 6) + sec('Definición en inglés', defs, 6);
   return { word: w, html: /^en/i.test(lang) ? B + A : A + B };
 }

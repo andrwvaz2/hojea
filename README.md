@@ -11,7 +11,7 @@ Lector de EPUB, PDF, MOBI, AZW3, FB2, TXT y CBZ para Android 8 o posterior, con 
 - **Lectura:** temas claro, sepia, noche y negro puro (OLED); tipografías integradas (Literata, Google Sans Flex, Atkinson Hyperlegible o la del libro); ajustes de tamaño, interlineado, márgenes y justificación; búsqueda dentro del libro, bloqueo de página, índice de capítulos y tiempo restante estimado según tu ritmo en cada libro.
 - **Biblioteca:** importa archivos sueltos, carpetas completas o abre libros desde otras apps (*Abrir con* y *Compartir*). Vista en cuadrícula o lista, búsqueda por título o autor, filtros de avance y paletas de Material You (Android 12+) o seis paletas propias.
 - **Notas y subrayados:** cuatro colores de subrayado, notas y marcadores en una sola pestaña, con opción para compartir las notas de un libro en Markdown agrupadas por capítulo.
-- **Diccionario sin conexión:** al mantener presionada una palabra muestra sinónimos en español (RLA-ES), traducción español ↔ inglés (FreeDict) y definiciones en inglés (WordNet), reconociendo conjugaciones, irregulares y pronombres pegados. También puede buscar en otras apps instaladas o abrir Wikcionario en el navegador.
+- **Diccionario sin conexión:** al mantener presionada una palabra muestra definiciones en español (Wikcionario), sinónimos (RLA-ES), traducción español ↔ inglés (FreeDict) y definiciones en inglés (WordNet), reconociendo conjugaciones, irregulares y pronombres pegados. También puede buscar en otras apps instaladas o abrir Wikcionario en el navegador.
 - **Lectura en voz alta:** usa solo voces descargadas en el teléfono, resalta la frase actual y cambia de página y capítulo automáticamente. Sigue leyendo con la pantalla apagada, con controles en la notificación, soporte para botones de audífonos, ajuste de velocidad y temporizador.
 - **Estadísticas:** meta diaria, racha actual y mejor racha, gráficas por 7 días, 30 días o 12 meses y tiempo por libro. Solo cuenta mientras lees o escuchas.
 
@@ -55,7 +55,7 @@ La interfaz de la app sigue tomando sus colores de Material You y de las portada
 - `android/src/Speech.kt`: voz del sistema sin internet, notificación y botones de audífonos.
 - `web/src/`: interfaz (`main.js`, `style.css`, `theme.js`, `stats.js`) y motores de lectura (`epub.js`, `pdf.js`, `comic.js`).
 - `web/src/convert.js`: convierte MOBI, AZW3, FB2 y TXT a EPUB al importarlos.
-- `web/src/dict.js`, `web/dict.py`: diccionarios sin conexión.
+- `web/src/dict.js`, `web/dict.py`: diccionarios sin conexión (`web/wikcionario.py` actualiza las definiciones en español).
 - `marca/`: logotipo, símbolo, ícono, imagen para redes y guía de uso.
 - `test/`: pruebas en Chromium contra el mismo `Core.kt` y la misma interfaz que van en el APK, más pruebas en emulador.
 
@@ -70,7 +70,7 @@ cd web && npm install && cd ..
 KS=/ruta/hojea.keystore KS_PASS=... ./build.sh
 ```
 
-El APK firmado queda en `dist/Hojea-1.1.8.apk`. Con `DEBUG=1` genera un APK depurable para el emulador.
+El APK firmado queda en `dist/Hojea-1.1.9.apk`. Con `DEBUG=1` genera un APK depurable para el emulador.
 
 ## Probar
 
@@ -97,7 +97,7 @@ Guarda `hojea.keystore` y su contraseña fuera del repositorio. Sin esa llave no
 
 ## Licencia
 
-Hojea se distribuye bajo la [GPL-3.0](LICENSE). Incluye código, tipografías y diccionarios de terceros (PDF.js, foliate-js, fflate, Material Color Utilities, Material Symbols, Literata, Google Sans Flex, Atkinson Hyperlegible, FreeDict, RLA-ES, Hunspell-es y WordNet); sus licencias van dentro del APK en `licenses/` y `dict/licencias/`.
+Hojea se distribuye bajo la [GPL-3.0](LICENSE). Incluye código, tipografías y diccionarios de terceros (PDF.js, foliate-js, fflate, Material Color Utilities, Material Symbols, Literata, Google Sans Flex, Atkinson Hyperlegible, FreeDict, RLA-ES, Hunspell-es, WordNet y Wikcionario, este último bajo CC BY-SA 4.0); sus licencias van dentro del APK en `licenses/` y `dict/licencias/`.
 
 Si te sirve, puedes apoyar el proyecto:
 

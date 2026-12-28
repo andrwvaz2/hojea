@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Arma los diccionarios sin conexión en web/www/dict a partir de paquetes de Ubuntu:
-dict-freedict-spa-eng, dict-freedict-eng-spa, mythes-es, hunspell-es, wordnet-base."""
-import os, re, sys, zlib, unicodedata, shutil, collections
+dict-freedict-spa-eng, dict-freedict-eng-spa, mythes-es, hunspell-es, wordnet-base.
+Las definiciones en español vienen de es-def.tsv.gz (ver wikcionario.py)."""
+import gzip, os, re, sys, zlib, unicodedata, shutil, collections
 out = sys.argv[1]; shutil.rmtree(out, ignore_errors=True); os.makedirs(out)
 norm = lambda s: ''.join(c for c in unicodedata.normalize('NFD', s) if unicodedata.category(c) != 'Mn').lower()
 def shard(name, rows):
@@ -30,6 +31,8 @@ def thes():
         w, n = L[i].split('|'); g = [', '.join(x.split('|')[1:]) for x in L[i + 1:i + 1 + int(n)]]; i += 1 + int(n)
         yield w, '|'.join(g)
 shard('sin', thes())
+here = os.path.dirname(os.path.abspath(__file__))
+shard('es', (l.split('\t', 1) for l in gzip.open(here + '/es-def.tsv.gz', 'rt', encoding='utf8').read().splitlines()))
 S = '/usr/share/wordnet/'; defs = {}
 for pos in 'noun verb adj adv'.split():
     for l in open(S + 'data.' + pos):
@@ -59,3 +62,5 @@ print('reglas', len(rules))
 os.makedirs(out + '/licencias')
 for f in 'dict-freedict-spa-eng dict-freedict-eng-spa mythes-es hunspell-es wordnet-base'.split():
     shutil.copyfile(f'/usr/share/doc/{f}/copyright', f'{out}/licencias/{f}.txt')
+open(out + '/licencias/wikcionario.txt', 'w').write('Definiciones en español: Wikcionario (https://es.wiktionary.org), de sus colaboradores, '
+    'extraídas con Wiktextract (https://kaikki.org) y filtradas para Hojea.\nLicencia Creative Commons Atribución-CompartirIgual 4.0: https://creativecommons.org/licenses/by-sa/4.0/deed.es\n')

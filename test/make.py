@@ -89,4 +89,4 @@ with zipfile.ZipFile("files/comic.cbz","w") as z:
     for i in [1,2,3,10,11,12]:
         w,h=(1600,1100) if i==3 else (900,1350); im=Image.new("RGB",(w,h),(40+i*15,80,160)); dr=ImageDraw.Draw(im); dr.rectangle((40,40,w-40,h//2),fill="#fff7dd"); dr.text((90,120),f"Pag {i}",font=font(120),fill="#222"); b=io.BytesIO(); im.save(b,"JPEG",quality=85); z.writestr(f"cap/pag{i}.jpg",b.getvalue())
     z.writestr("ComicInfo.xml","<?xml version='1.0'?><ComicInfo><Series>Axolote</Series><Number>2</Number><Writer>L. Cruz</Writer></ComicInfo>"); z.writestr("__MACOSX/cap/._pag1.jpg",b"x")
-open("files/palabras.txt","w").write("\n".join(x+" resto de la frase." for x in ["Ventanas","escuchaban","hizo","mirándola","children","running","xqzt","la casa vieja junto al río grande"]))
+open("files/palabras.txt","w").write("\n".join(x+" resto de la frase." for x in ["Ventanas","escuchaban","hizo","mirándola","children","running","xqzt","dominatriz","la casa vieja junto al río grande"]))

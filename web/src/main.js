@@ -260,7 +260,7 @@ function settingsHtml() {
   <section class="group"><h2 class="gt">Voz</h2><div class="set">${voiceRows()}</div></section>
   <section class="group"><h2 class="gt">Acerca de</h2><div class="set">
     <div class="it">${icon('shield')}<div><b>Privacidad</b><p>Hojea no pide permiso de internet. Tus libros, notas y estadísticas solo existen en este teléfono; si desinstalas la app, se borran.</p></div></div>
-    <div class="it">${icon('book')}<div><b>Hojea ${esc(env.version || '')}</b><p class="long">Usa PDF.js, foliate-js, fflate, Material Color Utilities, Material Symbols y las tipografías Literata, Google Sans Flex y Atkinson Hyperlegible. Diccionarios: FreeDict, sinónimos de RLA-ES y WordNet.</p></div></div></div></section>`;
+    <div class="it">${icon('book')}<div><b>Hojea ${esc(env.version || '')}</b><p class="long">Usa PDF.js, foliate-js, fflate, Material Color Utilities, Material Symbols y las tipografías Literata, Google Sans Flex y Atkinson Hyperlegible. Diccionarios: FreeDict, Wikcionario (CC BY-SA 4.0), sinónimos de RLA-ES y WordNet.</p></div></div></div></section>`;
 }
 const stepper = (k, v, dn, up) => `<div class="stp"><button class="ib tonal" data-act="step" data-k="${k}" data-d="-1" aria-label="${dn}">${icon('minus')}</button><output>${v}</output><button class="ib tonal" data-act="step" data-k="${k}" data-d="1" aria-label="${up}">${icon('add')}</button></div>`;
 function themeDots() {

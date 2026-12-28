@@ -254,7 +254,8 @@ p{orphans:2;widows:2}h1,h2,h3,h4{break-after:avoid;hyphens:manual;text-align:inh
   }
   lastPage(node) {
     const r = this.doc.createRange(); r.selectNodeContents(node);
-    const b = r.getClientRects(); return Math.floor((b[b.length - 1].left + this.win.scrollX + 1) / this.W);
+    const b = r.getClientRects(); // -1: el texto ya no se dibuja (p. ej. cambió el diseño después de scan)
+    return b.length ? Math.floor((b[b.length - 1].left + this.win.scrollX + 1) / this.W) : -1;
   }
   charAt(page) { // primer carácter que empieza en la página (o null si solo hay imagen)
     let lo = 0, hi = this.nodes.length;

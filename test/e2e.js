@@ -59,6 +59,10 @@ const id = (s, t) => Object.values(s.books).find(b => b.title.toLowerCase().incl
   await openT('Cuentos'); T('EPUB 2 mal formado abre', /Parte uno/.test(await foot()), await foot()); await menu(); await page.click('[data-act=toc]'); await w(300); T('índice NCX', (await page.$$eval('.tc', e => e.map(x => x.innerText))).join() === 'Parte uno,Parte dos & final'); await page.click('.tc >> nth=1'); await w(500); T('salta a parte dos', /Parte dos/.test(await foot())); await close();
   await page.click('.card:has-text("DRM")'); await w(700); T('avisa del DRM', /DRM/.test(await page.$eval('.dialog', e => e.innerText).catch(() => ''))); await close();
 
+  { const n = t.errs.length; await openT('Cuentos'); await page.evaluate(() => { document.querySelector('.stage iframe').contentDocument.body.style.display = 'none'; });
+    await page.keyboard.press('ArrowRight'); await w(900); await close(); await close(); await w(300);
+    T('guardar la posición con el texto sin dibujar no falla', t.errs.length === n && !(await page.$('#reader')), t.errs.slice(n)); }
+
   console.log('PDF'); await page.evaluate(() => 0); await openT('Manual'); await w(700); await shot('15-pdf-noche'); 
   T('una página pintada', await page.$$eval('.page canvas', e => e.length) >= 1);
   await menu(); await page.click('[data-act=night]'); await w(300); await page.click('[data-act=toc]'); await w(400); T('índice del PDF', await page.$$eval('.tc', e => e.length) === 8, await page.$$eval('.tc', e => e.length)); await page.click('.tc >> nth=3'); await w(900);
@@ -100,6 +104,10 @@ const id = (s, t) => Object.values(s.books).find(b => b.title.toLowerCase().incl
   await page.evaluate(() => { onNative('config', Object.assign({}, __env, { palette: { accent1: '#3f6900', accent2: '#576249', accent3: '#386665', neutral1: '#5d5f58', neutral2: '#5c6054' } })); }); await page.click('[data-act=tab][data-k=settings]'); await page.click('.pal[data-v=system]'); await page.click('.seg [data-v=light]'); await w(300); T('usa la paleta del fondo de pantalla', (await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--primary').trim())).toLowerCase().match(/^#[34]/) !== null); await page.evaluate(() => onBack()); await w(300); await shot('28-material-you');
   // abrir con… desde otra app
   const r = await t.imp(['marea.epub'], true); await page.waitForSelector('#reader'); T('"Abrir con" un libro repetido lo abre', r.dup === 1); await w(700); await page.evaluate(() => onBack());
+  { const vp = page.viewportSize(); await page.setViewportSize({ width: 360, height: 780 }); await page.evaluate(() => { onNative('config', Object.assign({}, __env, { fontScale: 1.3 })); onNative('tts', { err: 'idioma' }); }); await w(700);
+    const h = await page.$$eval('.scrim.in .txt', e => e.map(x => x.offsetHeight)); T('botones de diálogo en un renglón con letra grande', h.length === 2 && h.every(x => x === h[0] && x < 70), h); await shot('26-dialogo-grande');
+    const r = await page.$$eval('.big .ib', e => Math.max(...e.map(x => x.getBoundingClientRect().right))); T('iconos del título dentro de la pantalla con letra grande', r <= 360, r);
+    await page.evaluate(() => onBack()); await page.setViewportSize(vp); await w(400); }
   await page.evaluate(() => onNative('config', Object.assign({}, __env, { fontScale: 1.3 }))); await w(300); await shot('29-letra-sistema');
   const errs = t.errs.filter(e => !/allow-scripts|abrir Error: drm|abrir PasswordException/.test(e)); T('sin errores de consola', !errs.length, errs); T('cero peticiones externas', !t.ext.length, t.ext);
   console.log(`\n${ok} bien, ${bad} mal`); await t.br.close(); process.exit(bad ? 1 : 0);

@@ -1,5 +1,6 @@
 import { call, esc, clamp, pct } from './native.js';
 import { icon } from './icons.js';
+import { LIMIT } from './find.js';
 import { scheme, cssVars, colorOf } from './theme.js';
 import { EpubView, info, url } from './epub.js';
 import { PdfView, pdfMeta } from './pdf.js';
@@ -64,6 +65,7 @@ function readerColors() {
 
 // ---------------------------------------------------------------- piezas
 const wave = (p, live) => `<span class="wave${live ? ' live' : ''}${p >= 0.995 ? ' full' : ''}" style="--p:${p < 0.005 ? 0 : p}" role="progressbar" aria-valuenow="${Math.round(p * 100)}" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></span>`;
+const tool = (act, ic, label, short) => `<button class="tool" data-act="${act}" aria-label="${label}" title="${label}">${icon(ic)}<span>${short}</span></button>`;
 const btn = (act, ic, label, cls = '') => `<button class="ib ${cls}" data-act="${act}" aria-label="${label}" title="${label}">${icon(ic)}</button>`;
 function cover(b, cls = '') {
   if (b.cover) return `<div class="cover ${cls}"><img src="/covers/${b.id}.jpg?${b.cover}" alt="" loading="lazy" decoding="async"></div>`;
@@ -353,10 +355,11 @@ async function openBook(id, pos) {
   if (b.broken) { dialog('No se pudo abrir', `<p>${ERR[b.broken]}</p>`, 'Entendido', ''); return; }
   const root = document.createElement('div'); root.id = 'reader';
   root.innerHTML = `<div class="stage"></div><div class="foot"><span></span><span></span></div><div class="loading"><div class="cookie spin"></div></div>
-    <div class="top">${btn('closebook', 'back', 'Volver a la biblioteca')}<div class="tt"><b>${esc(b.title)}</b><small></small></div>${btn('mark', 'bookmarkO', 'Agregar marcador')}</div>
+    <div class="top">${btn('closebook', 'back', 'Volver a la biblioteca')}<div class="tt"><b>${esc(b.title)}</b><small></small></div>${b.type === 'cbz' ? '' : btn('search', 'search', 'Buscar en el libro')}${btn('lock', 'lockOpen', 'Bloquear la página')}${btn('mark', 'bookmarkO', 'Agregar marcador')}</div>
     <button class="return" data-act="return" hidden>${icon('undo')}Regresar a donde estabas</button>
     <div class="bot"><div class="pl"><span></span><span></span></div><label class="sl">${wave(0, true)}<input type="range" min="0" max="1000" value="0" aria-label="Avance del libro"></label>
-      <div class="tools">${btn('toc', 'toc', 'Índice y marcadores')}${reflow(b) ? '' : btn('zoomout', 'zoomout', 'Alejar') + btn('zoomin', 'zoomin', 'Acercar')}${b.type === 'cbz' ? '' : btn('listen', 'headphones', 'Leer en voz alta')}${btn('night', 'moon', 'Modo noche')}${btn('look', reflow(b) ? 'text' : 'palette', reflow(b) ? 'Texto y apariencia' : 'Color de la página')}</div></div>
+      <div class="tools">${tool('toc', 'toc', 'Índice y marcadores', 'Índice')}${reflow(b) ? '' : tool('zoomout', 'zoomout', 'Alejar', 'Alejar') + tool('zoomin', 'zoomin', 'Acercar', 'Acercar')}${b.type === 'cbz' ? '' : tool('listen', 'headphones', 'Leer en voz alta', 'Escuchar')}${tool('night', 'moon', 'Modo noche', 'Noche')}${tool('look', reflow(b) ? 'text' : 'palette', reflow(b) ? 'Texto y apariencia' : 'Color de la página', reflow(b) ? 'Texto' : 'Color')}</div></div>
+    <div class="lock" data-act="locked" hidden><button class="ib tonal" data-act="unlock" aria-label="Desbloquear la página" title="Desbloquear la página">${icon('lock')}</button></div>
     <div class="float" hidden></div>`;
   document.body.appendChild(root);
   requestAnimationFrame(() => root.classList.add('in'));
@@ -399,7 +402,7 @@ function paint() {
   if (!R) return;
   const c = readerColors();
   R.root.style.cssText = `--rbg:${c.bg};--rfg:${c.fg};` + cssVars(scheme(source(), c.dark, false));
-  const n = $('[data-act=night]', R.root); n.innerHTML = icon(c.dark ? 'sun' : 'moon'); n.setAttribute('aria-label', c.dark ? 'Modo día' : 'Modo noche');
+  const n = $('[data-act=night]', R.root); n.innerHTML = icon(c.dark ? 'sun' : 'moon') + `<span>${c.dark ? 'Día' : 'Noche'}</span>`; n.setAttribute('aria-label', c.dark ? 'Modo día' : 'Modo noche');
   bars();
 }
 function chrome(on) { R.chrome = on; R.root.classList.toggle('chrome', on); if (on) moved(true); bars(); }
@@ -457,6 +460,28 @@ function tocSheet(which = 'toc') {
 }
 const lookHtml = () => (!reflow(db.books[R.id]) ? `<h2>Color de la página</h2><div class="set"><div class="it col">${themeDots()}</div></div><p class="dim pad">${db.books[R.id].type === 'cbz' ? 'En un cómic solo cambia el fondo, no los colores del dibujo.' : 'En un PDF el tamaño de letra es fijo.'} Acerca con dos dedos o con doble toque.</p>` : `<h2>Texto y apariencia</h2><div class="set">${readingRows()}</div>`);
 
+// ---------------------------------------------------------------- buscar y bloquear
+function lockPage(on) {
+  R.locked = on; $('.lock', R.root).hidden = !on;
+  if (on) { chrome(false); toast('Página bloqueada'); }
+}
+const hitsHtml = f => (f.hits.length ? `<div class="set">${f.hits.map((h, k) => `<div class="it" data-act="hit" data-k="${k}" role="button" tabindex="0"><div><p>${esc(h.before)}<mark>${esc(h.hit)}</mark>${esc(h.after)}</p><p class="dim">${esc(h.where)}</p></div></div>`).join('')}</div>` : '')
+  + `<p class="none" role="status">${f.q.trim().length < 2 ? 'Escribe al menos dos letras.' : f.busy ? `Buscando… ${pct(f.done)}` : !f.hits.length ? 'Sin resultados.' : f.hits.length >= LIMIT ? `Se muestran los primeros ${LIMIT}.` : `${f.hits.length} resultado${f.hits.length > 1 ? 's' : ''}.`}</p>`;
+async function runSearch(q) {
+  const r = R, f = r.find = { q, hits: [], done: 0, busy: q.trim().length >= 2 };
+  const alive = () => R === r && r.find === f && !!$('#fq');
+  const draw = () => { if (alive()) $('#hits').innerHTML = hitsHtml(f); };
+  draw(); if (!f.busy) return;
+  try { await r.view.search(q, (hits, done) => { f.done = done; f.hits.push(...hits); draw(); }, alive); } catch (e) { console.warn('buscar', e && e.message); }
+  f.cut = !alive(); f.busy = false; draw();
+}
+let findT;
+function searchSheet() {
+  const f = R.find || { q: '', hits: [] };
+  sheet(`<input id="fq" class="field" type="search" enterkeyhint="search" autocomplete="off" aria-label="Buscar en el libro" placeholder="Buscar en el libro" value="${esc(f.q)}"><div class="scroll" id="hits">${hitsHtml(f)}</div>`, 'tall');
+  if (!f.q) $('#fq').focus(); else if (f.cut) runSearch(f.q);
+}
+
 // ---------------------------------------------------------------- acciones
 const LIM = { size: [12, 36, 1], lh: [1.2, 2.2, 0.1], margin: [8, 56, 4], goal: [5, 180, 5], rate: [0.5, 2.5, 0.1] };
 function settingChanged(k) {
@@ -507,6 +532,8 @@ const ACT = {
   kofi: () => call('openUrl', { url: KOFI }),
   gomark: d => { const m = db.marks[d.id]; if (R) { popAll(); chrome(false); R.view.goto(m.pos.page ? m.pos : { i: m.pos.i, c: m.pos.c, f: m.pos.f }); } else openBook(m.book, m.pos); },
   delmark: d => { delMark(d.id); if (R && layers.length) { pop(); tocSheet('marks'); } },
+  search: searchSheet, lock: () => lockPage(true), unlock: () => { lockPage(false); toast('Página desbloqueada'); }, locked: () => toast('Toca el candado para desbloquear'),
+  hit: d => { const h = R.find.hits[d.k], from = R.view.pos(); popAll(); chrome(false); R.ret = from; $('.return', R.root).hidden = false; clearTimeout(R.retT); const r = R; r.retT = setTimeout(() => { $('.return', r.root).hidden = true; }, 9000); R.view.reveal(h); },
   closebook: closeBook, mark: toggleMark, toc: () => tocSheet(), toctab: d => { pop(); tocSheet(d.k); },
   gotoc: d => { popAll(); chrome(false); R.view.goto(R.view.toc[d.k]); },
   return: () => { $('.return', R.root).hidden = true; if (R.ret) R.view.goto(R.ret); },
@@ -530,6 +557,7 @@ document.addEventListener('click', e => {
   document.addEventListener('contextmenu', e => { if (!/^(INPUT|TEXTAREA)$/.test(e.target.tagName) && !(e.target.closest && e.target.closest('.textLayer'))) e.preventDefault(); });
 }
 document.addEventListener('input', e => {
+  if (e.target.id === 'fq') { clearTimeout(findT); const q = e.target.value; findT = setTimeout(() => runSearch(q), 300); return; }
   if (e.target.id === 'q') { query = e.target.value; $('#shelf').innerHTML = shelfHtml(); return; }
   if (R && e.target.type === 'range') {
     R.sliding = true; const p = e.target.value / 1000;
@@ -538,7 +566,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => { if (R && e.target.type === 'range') { R.sliding = false; R.view.seek(e.target.value / 1000); } });
 function onKey(e) {
-  if (!R || !R.opened || layers.length) return;
+  if (!R || !R.opened || R.locked || layers.length) return;
   const d = { ArrowRight: 1, PageDown: 1, ' ': 1, ArrowLeft: -1, PageUp: -1 }[e.key];
   if (d && e.target.tagName !== 'INPUT') { e.preventDefault(); R.view.turn(d); }
 }
@@ -604,6 +632,7 @@ window.onNative = (type, d) => {
 window.onBack = () => {
   if (pop()) return true;
   if (R && R.sel) { R.view.clearSelection(); return true; }
+  if (R && R.locked) { ACT.unlock(); return true; }
   if (R) { closeBook(); return true; }
   if (query !== null) { query = null; render(); return true; }
   if (tab !== 'library') { tab = 'library'; render(); return true; }

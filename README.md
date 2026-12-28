@@ -8,7 +8,7 @@ Lector de EPUB, PDF, MOBI, AZW3, FB2, TXT y CBZ para Android 8 o posterior, con 
 
 ## Qué hace
 
-- **Lectura:** temas claro, sepia, noche y negro puro (OLED); tipografías integradas (Literata, Google Sans Flex, Atkinson Hyperlegible o la del libro); ajustes de tamaño, interlineado, márgenes y justificación; índice de capítulos y tiempo restante estimado según tu ritmo en cada libro.
+- **Lectura:** temas claro, sepia, noche y negro puro (OLED); tipografías integradas (Literata, Google Sans Flex, Atkinson Hyperlegible o la del libro); ajustes de tamaño, interlineado, márgenes y justificación; búsqueda dentro del libro, bloqueo de página, índice de capítulos y tiempo restante estimado según tu ritmo en cada libro.
 - **Biblioteca:** importa archivos sueltos, carpetas completas o abre libros desde otras apps (*Abrir con* y *Compartir*). Vista en cuadrícula o lista, búsqueda por título o autor, filtros de avance y paletas de Material You (Android 12+) o seis paletas propias.
 - **Notas y subrayados:** cuatro colores de subrayado, notas y marcadores en una sola pestaña, con opción para compartir las notas de un libro en Markdown agrupadas por capítulo.
 - **Diccionario sin conexión:** al mantener presionada una palabra muestra sinónimos en español (RLA-ES), traducción español ↔ inglés (FreeDict) y definiciones en inglés (WordNet), reconociendo conjugaciones, irregulares y pronombres pegados. También puede buscar en otras apps instaladas o abrir Wikcionario en el navegador.
@@ -70,7 +70,7 @@ cd web && npm install && cd ..
 KS=/ruta/hojea.keystore KS_PASS=... ./build.sh
 ```
 
-El APK firmado queda en `dist/Hojea-1.1.7.apk`. Con `DEBUG=1` genera un APK depurable para el emulador.
+El APK firmado queda en `dist/Hojea-1.1.8.apk`. Con `DEBUG=1` genera un APK depurable para el emulador.
 
 ## Probar
 

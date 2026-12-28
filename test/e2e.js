@@ -63,6 +63,23 @@ const id = (s, t) => Object.values(s.books).find(b => b.title.toLowerCase().incl
     await page.keyboard.press('ArrowRight'); await w(900); await close(); await close(); await w(300);
     T('guardar la posición con el texto sin dibujar no falla', t.errs.length === n && !(await page.$('#reader')), t.errs.slice(n)); }
 
+  console.log('BUSCAR Y BLOQUEAR'); await openT('trenes'); await menu();
+  T('controles con nombre', (await page.$$eval('.tool span', e => e.map(x => x.innerText))).join() === 'Índice,Escuchar,Noche,Texto' || (await page.$$eval('.tool span', e => e.map(x => x.innerText))).join() === 'Índice,Escuchar,Día,Texto', await page.$$eval('.tool span', e => e.map(x => x.innerText)));
+  await page.click('[data-act=search]'); await w(500); await page.fill('#fq', 'CANA'); await w(1500);
+  const hits = await page.$$eval('[data-act=hit] mark', e => e.map(x => x.innerText)); T('busca sin acentos ni mayúsculas', hits.length > 0 && hits.every(h => h.toLowerCase() === 'caña'), hits.slice(0, 3)); await shot('50-buscar');
+  await page.locator('[data-act=hit]').last().click(); await w(700);
+  const seen = await page.evaluate(() => { const f = document.querySelector('.stage iframe'), i = f.contentDocument.querySelector('[data-k=find] > div'); if (!i) return null; const r = i.getBoundingClientRect(); return [r.left, r.right, innerWidth]; });
+  T('salta al resultado y lo marca en pantalla', seen && seen[0] >= 0 && seen[1] <= seen[2] && !(await page.$('.scrim.in')), seen); await shot('51-resultado');
+  await page.click('[data-act=search]').catch(async () => { await menu(); await page.click('[data-act=search]'); }); await w(500); await page.fill('#fq', 'zzzz'); await w(1500); T('avisa si no hay resultados', /Sin resultados/.test(await page.innerText('#hits'))); await close();
+  if (!await page.$('#reader.chrome')) await menu(); await page.click('[data-act=lock]'); await w(400);
+  const at = await foot(); await page.touchscreen.tap(390, 450); await w(400); await swipe(60, 500, 350, 505); await w(400); await page.keyboard.press('ArrowLeft'); await w(400);
+  T('bloqueada: ni toques ni deslizar ni teclas cambian la página', await foot() === at, [at, await foot()]); await shot('52-bloqueada');
+  await page.click('[data-act=unlock]'); await w(300); await page.keyboard.press('ArrowLeft'); await w(500); T('al desbloquear vuelve a pasar', await foot() !== at, [at, await foot()]);
+  await menu(); await page.click('[data-act=lock]'); await w(300); await page.evaluate(() => onBack()); await w(300); T('Atrás desbloquea sin salir del libro', !!(await page.$('#reader')) && await page.$eval('.lock', e => e.hidden)); await close(); await w(300);
+  await openT('trenes'); await menu(); await page.$eval('.sl input', e => { e.value = 1000; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }); await w(700); await close(); await w(300); // lo deja terminado, como estaba
+  await openT('Manual'); await menu(); await page.click('[data-act=search]'); await w(500); await page.fill('#fq', 'coyotes'); await w(2500);
+  T('busca en PDF', (await page.$$('[data-act=hit]')).length > 0, await page.innerText('#hits')); await page.locator('[data-act=hit]').nth(1).click(); await w(800); T('PDF: salta a la página del resultado', !(await page.$('.scrim.in')) && !(await page.$eval('.return', e => e.hidden))); await close(); await w(300);
+
   console.log('PDF'); await page.evaluate(() => 0); await openT('Manual'); await w(700); await shot('15-pdf-noche'); 
   T('una página pintada', await page.$$eval('.page canvas', e => e.length) >= 1);
   await menu(); await page.click('[data-act=night]'); await w(300); await page.click('[data-act=toc]'); await w(400); T('índice del PDF', await page.$$eval('.tc', e => e.length) === 8, await page.$$eval('.tc', e => e.length)); await page.click('.tc >> nth=3'); await w(900);

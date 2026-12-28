@@ -1,5 +1,6 @@
 import { clamp } from './native.js';
 import { sentences } from './sentences.js';
+import { matches, LIMIT } from './find.js';
 
 let lib;
 async function pdfjs() {
@@ -190,6 +191,16 @@ export class PdfView {
     return sentences(s).map(([a, b]) => ({ text: s.slice(a, b), page: n }));
   }
   unitHere() { return 0; }
+  async search(q, add, alive) {
+    let n = 0;
+    for (let i = 1; i <= this.n && n < LIMIT && alive(); i++) {
+      const t = await (await this.doc.getPage(i)).getTextContent();
+      const hits = matches(t.items.map(x => (x.str || '') + (x.hasEOL ? '\n' : '')).join('').replace(/-\n(?=[a-záéíóúñ])/g, ''), q, LIMIT - n);
+      n += hits.length;
+      add(hits.map(h => Object.assign(h, { where: 'Página ' + i, pos: { page: i } })), i / this.n);
+    }
+  }
+  reveal(h) { this.goto(h.pos); }
   async nextPart() { if (this.voicePage >= this.n) return false; this.voicePage++; return true; }
   showUnit(u) { if (!u) { this.voicePage = 0; return; } if (u.page !== this.shownVoice) { this.shownVoice = u.page; if (this.page() !== u.page) this.goto({ page: u.page }); } }
   lang() { return 'es-MX'; }

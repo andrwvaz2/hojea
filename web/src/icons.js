@@ -7,6 +7,8 @@ import bookmarksO from '@material-symbols/svg-400/rounded/bookmarks.svg';
 import settings from '@material-symbols/svg-400/rounded/settings-fill.svg';
 import settingsO from '@material-symbols/svg-400/rounded/settings.svg';
 import add from '@material-symbols/svg-400/rounded/add.svg';
+import lock from '@material-symbols/svg-400/rounded/lock.svg';
+import lockOpen from '@material-symbols/svg-400/rounded/lock_open.svg';
 import search from '@material-symbols/svg-400/rounded/search.svg';
 import sort from '@material-symbols/svg-400/rounded/sort.svg';
 import grid from '@material-symbols/svg-400/rounded/grid_view.svg';
@@ -57,5 +59,5 @@ import notes_ from '@material-symbols/svg-400/rounded/sticky_note_2-fill.svg';
 import notesO_ from '@material-symbols/svg-400/rounded/sticky_note_2.svg';
 import clock_ from '@material-symbols/svg-400/rounded/schedule.svg';
 const I = { headphones: headphones_, play: play_, pause: pause_, next: next_, prev: prev_, timer: timer_, voice: voice_, copy: copy_, share: share_, dict: dict_, note: note_, stats: stats_, statsO: statsO_, fire: fire_, web: web_, notes: notes_, notesO: notesO_, clock: clock_, library, libraryO, bookmark, bookmarkO, bookmarks, bookmarksO, settings, settingsO, add, search, sort, grid, list, back, toc,
-  moon, sun, text, close, del, edit, image, check, done, restart, file, folder, coffee, book, palette, contrast, auto, shield, open, minus, undo, zoomin, zoomout, justify, awake };
+  moon, sun, text, close, del, edit, image, check, done, restart, file, folder, coffee, book, palette, contrast, auto, shield, open, minus, undo, zoomin, zoomout, justify, awake, lock, lockOpen };
 export const icon = n => I[n].replace('<svg ', '<svg class="i" aria-hidden="true" ').replace(/ (width|height)="\d+"/g, '');

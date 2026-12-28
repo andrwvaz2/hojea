@@ -1,5 +1,6 @@
 import { call, clamp } from './native.js';
 import { sentences } from './sentences.js';
+import { matches, LIMIT } from './find.js';
 
 const all = (n, tag) => Array.from(n.getElementsByTagNameNS('*', tag));
 const txt = n => (n ? n.textContent : '').replace(/\s+/g, ' ').trim();
@@ -322,7 +323,32 @@ p{orphans:2;widows:2}h1,h2,h3,h4{break-after:avoid;hyphens:manual;text-align:inh
     const t = p >= 1 ? { last: true } : { f };
     if (i === this.i) { this.jump(t); this.moved(); } else this.load(i, t);
   }
-  goto(t) { if (t.i === this.i) { this.jump(t); this.moved(); } else this.load(t.i, t); }
+  goto(t) { if (t.i === this.i) { this.jump(t); this.moved(); return Promise.resolve(); } return this.load(t.i, t); }
+
+  // Se cuenta el texto igual que en scan(): así cada resultado es una posición de lectura.
+  async search(q, add, alive) {
+    let n = 0;
+    for (let i = 0; i < this.info.spine.length && n < LIMIT && alive(); i++) {
+      const src = url(this.book.id, this.info.spine[i].path);
+      let text = '';
+      try {
+        const get = async u => (await (await fetch(u)).text()).replace(/^\uFEFF/, '');
+        let d = new DOMParser().parseFromString(await get(src), 'application/xhtml+xml');
+        if (d.querySelector('parsererror') || !d.body) d = new DOMParser().parseFromString(await get(src + '?html'), 'text/html');
+        const w = d.createTreeWalker(d.body, 4); let t;
+        while ((t = w.nextNode())) text += /^(style|script)$/i.test(t.parentNode.localName) ? '\0'.repeat(t.data.length) : t.data;
+      } catch (e) { console.warn('buscar', e && e.message); }
+      const ch = this.toc[this.tocIndex(i)], hits = matches(text, q, LIMIT - n);
+      n += hits.length;
+      add(hits.map(h => Object.assign(h, { i, where: ch ? ch.label : '', pos: { i, c: h.c } })), (i + 1) / this.info.spine.length);
+    }
+  }
+  async reveal(h) { // va al resultado y lo marca un momento
+    await this.goto(h.pos);
+    if (this.i !== h.i) return;
+    this.unbox('find'); this.box('find', this.rects(h.c, h.c + h.len), '#ffb300', 0.5);
+    clearTimeout(this.findT); this.findT = setTimeout(() => this.unbox('find'), 4000);
+  }
 
   tocIndex(at) { // última entrada del índice que ya empezó
     let r = -1; const i = at === undefined ? this.i : at;

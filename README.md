@@ -7,6 +7,12 @@
 
 Lector de EPUB, PDF, MOBI, AZW3, FB2, TXT y CBZ para Android 8 o posterior, con subrayados, notas, diccionario sin conexión, lectura en voz alta y estadísticas. Gratis, sin anuncios, sin cuentas y sin permiso de internet.
 
+<p align="center">
+  <img src="docs/img/diccionario.webp" alt="Definición en español de una palabra" width="30%">
+  <img src="docs/img/buscar.webp" alt="Búsqueda dentro del libro" width="30%">
+  <img src="docs/img/bloqueo.webp" alt="Página bloqueada" width="30%">
+</p>
+
 ## Qué hace
 
 - **Lectura:** temas claro, sepia, noche y negro puro (OLED); tipografías integradas (Literata, Google Sans Flex, Atkinson Hyperlegible o la del libro); ajustes de tamaño, interlineado, márgenes y justificación; búsqueda dentro del libro, bloqueo de página, índice de capítulos y tiempo restante estimado según tu ritmo en cada libro.

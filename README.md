@@ -3,6 +3,7 @@
 # Hojea
 
 [![Pruebas](https://github.com/andrwvaz2/hojea/actions/workflows/pruebas.yml/badge.svg)](https://github.com/andrwvaz2/hojea/actions/workflows/pruebas.yml)
+[![Descargas](https://img.shields.io/github/downloads/andrwvaz2/hojea/total?label=descargas)](https://github.com/andrwvaz2/hojea/releases)
 
 Lector de EPUB, PDF, MOBI, AZW3, FB2, TXT y CBZ para Android 8 o posterior, con subrayados, notas, diccionario sin conexión, lectura en voz alta y estadísticas. Gratis, sin anuncios, sin cuentas y sin permiso de internet.
 

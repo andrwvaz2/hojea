@@ -1,6 +1,7 @@
 import { call, esc, clamp, pct } from './native.js';
 import { icon } from './icons.js';
 import { LIMIT } from './find.js';
+import { coverCard, quoteCard } from './card.js';
 import { scheme, cssVars, colorOf } from './theme.js';
 import { EpubView, info, url } from './epub.js';
 import { PdfView, pdfMeta } from './pdf.js';
@@ -72,6 +73,14 @@ function cover(b, cls = '') {
   return `<div class="cover gen ${cls}" style="${bookVars(b)}"><span>${esc(b.title)}</span><em>${kind(b)}</em></div>`;
 }
 
+// ---------------------------------------------------------------- apoyo
+// Solo después de haber sacado provecho: 3 sesiones de lectura o un capítulo terminado, y nunca en el primer arranque.
+const MONTH = 30 * 864e5;
+const askSupport = () => S.launches >= 2 && (S.sessions >= 3 || !!S.chapterDone) && Date.now() - (S.supportHide || 0) >= MONTH;
+const supportHtml = () => `<section class="support" aria-label="Apoyar Hojea"><p>Hojea es gratis y sin anuncios. Si te ha servido, un café ayuda a mantenerla así.</p>
+  <div class="acts"><button class="txt" data-act="later">Ahora no</button><button class="btn tonal" data-act="donate">Apoyar en Ko-fi</button></div></section>`;
+function hideSupport() { set({ supportHide: Date.now() }); render(true); }
+
 // ---------------------------------------------------------------- pantallas
 function visible() {
   let l = books();
@@ -98,7 +107,7 @@ function libraryHtml() {
   const hero = cur && query === null && filter === 'all' ? `<section class="hero" style="${bookVars(cur)}" data-act="open" data-id="${cur.id}" role="button" tabindex="0">
     ${cover(cur)}<div><small>Sigue leyendo</small><h2>${esc(cur.title)}</h2><p>${esc(cur.where || cur.author)}</p>
     <div class="pr">${wave(cur.progress, true)}<span>${pct(cur.progress)}</span></div></div></section>` : '';
-  return head + hero + `<nav class="chips">${chips.map(([k, t]) => `<button class="chip${filter === k ? ' on' : ''}" data-act="filter" data-k="${k}" aria-pressed="${filter === k}">${filter === k ? icon('check') : ''}${t}</button>`).join('')}</nav><div id="shelf">${shelfHtml()}</div>`;
+  return head + hero + (query === null && filter === 'all' && askSupport() ? supportHtml() : '') + `<nav class="chips">${chips.map(([k, t]) => `<button class="chip${filter === k ? ' on' : ''}" data-act="filter" data-k="${k}" aria-pressed="${filter === k}">${filter === k ? icon('check') : ''}${t}</button>`).join('')}</nav><div id="shelf">${shelfHtml()}</div>`;
 }
 function shelfHtml() {
   const l = visible();
@@ -162,6 +171,7 @@ function tick() {
   const on = (R.voice && R.voice.playing) || (R.vis !== false && now - R.act < 180000); R.vis = !document.hidden;
   if (!on || dt <= 0) return;
   const b = db.books[R.id]; b.time = (b.time || 0) + dt; stats.add(R.id, dt, R.pages); R.pages = 0;
+  R.secs = (R.secs || 0) + dt; if (R.secs >= 60 && !R.counted) { R.counted = true; set({ sessions: (S.sessions || 0) + 1 }); }
   R.unsaved = (R.unsaved || 0) + dt; if (R.unsaved > 45) { R.unsaved = 0; patchBook(R.id, { time: b.time }); }
 }
 
@@ -340,11 +350,49 @@ function detail(id) {
     <p class="dim">${kind(b)} · ${fmtSize(b.size)}${b.time >= 60 ? ` · ${dur(b.time)} leídos` : ''}</p><div class="pr">${wave(b.finished ? 1 : b.progress)}<span>${pct(b.finished ? 1 : b.progress)}</span></div></div></div>
     <button class="btn wide" data-act="open" data-id="${id}">${icon('book')}${b.opened && !b.finished ? 'Seguir leyendo' : 'Leer'}</button>
     <div class="set"><div class="it" data-act="finish" data-id="${id}" role="button" tabindex="0">${icon('done')}<div><b>${b.finished ? 'Marcar como no terminado' : 'Marcar como terminado'}</b></div></div>
+    <div class="it" data-act="shareread" data-id="${id}" role="button" tabindex="0">${icon('share')}<div><b>Compartir mi lectura</b></div></div>
     <div class="it" data-act="restart" data-id="${id}" role="button" tabindex="0">${icon('restart')}<div><b>Empezar desde cero</b></div></div>
     <div class="it" data-act="rename" data-id="${id}" role="button" tabindex="0">${icon('edit')}<div><b>Editar título y autor</b></div></div>
     <div class="it" data-act="cover" data-id="${id}" role="button" tabindex="0">${icon('image')}<div><b>Cambiar portada</b></div></div>
     <div class="it err" data-act="delete" data-id="${id}" role="button" tabindex="0">${icon('del')}<div><b>Quitar de la biblioteca</b></div></div></div>`);
   return el;
+}
+
+// Elegir tarjeta: las vistas previas son las mismas imágenes que se van a enviar.
+let share = null;
+function shareReading(id) {
+  const b = db.books[id];
+  const quotes = Object.values(db.marks).filter(m => m.book === id && m.kind && (m.snippet || '').trim()).sort((x, y) => y.created - x.created).map(m => m.snippet);
+  pop();
+  const rc = readerColors(), c = scheme(b.color || source(), rc.dark, false);
+  const st = share = { quotes, k: 0, pick: 'cover', cards: {}, data: { title: b.title, author: b.author || '', p: b.finished ? 1 : b.progress || 0, cover: b.cover ? `/covers/${b.id}.jpg?${b.cover}` : '' },
+    colors: { bg: rc.bg, fg: rc.fg, accent: c.primary, soft: c['primary-container'], onSoft: c['on-primary-container'] } };
+  const tpl = (k, name, off) => `<button class="tpl${k === 'cover' ? ' on' : ''}" data-act="sharepick" data-k="${k}" aria-pressed="${k === 'cover'}"${off ? ' disabled' : ''}><span class="pv" data-pv="${k}"></span><b>${name}</b></button>`;
+  st.el = sheet(`<h2>Compartir mi lectura</h2><div class="tpls">${tpl('cover', 'Portada')}${tpl('quote', 'Cita', !quotes.length)}</div>
+    ${!quotes.length ? '<p class="dim pad">Resalta una frase para usar esta tarjeta</p>' : ''}
+    ${quotes.length > 1 ? `<div class="qnav">${btn('qprev', 'back', 'Cita anterior', 'tonal')}<output></output>${btn('qnext', 'back', 'Cita siguiente', 'tonal flip')}</div>` : ''}
+    <button class="btn wide" data-act="sharesend">Compartir</button>`, 'share');
+  const pv = $('[data-pv=quote]', st.el);
+  let x0 = null; // deslizar sobre la cita cambia de frase
+  pv.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+  pv.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) stepQuote(dx < 0 ? 1 : -1); });
+  drawShare('cover'); if (quotes.length) drawShare('quote');
+}
+function drawShare(k) {
+  const st = share, q = st.quotes[st.k];
+  const card = st.cards[k] = k === 'cover' ? coverCard(st.data, st.colors) : quoteCard(st.data, q, st.colors);
+  if (k === 'quote' && st.quotes.length > 1) $('.qnav output', st.el).textContent = `${st.k + 1} de ${st.quotes.length}`;
+  card.then(cv => { if (st.cards[k] === card) $(`[data-pv=${k}]`, st.el).replaceChildren(cv); }).catch(e => console.error('compartir', e));
+}
+function pickShare(k) {
+  share.pick = k;
+  share.el.querySelectorAll('.tpl').forEach(t => { const on = t.dataset.k === k; t.classList.toggle('on', on); t.setAttribute('aria-pressed', on); });
+}
+function stepQuote(d) { const n = share.quotes.length; if (n < 2) return; share.k = (share.k + d + n) % n; pickShare('quote'); drawShare('quote'); }
+async function sendShare() {
+  const st = share;
+  try { const cv = await st.cards[st.pick]; call('shareImage', { data: cv.toDataURL('image/png').split(',')[1] }); if (layers[layers.length - 1] === st.el) pop(); }
+  catch (e) { console.error('compartir', e); toast('No se pudo crear la imagen'); }
 }
 
 // ---------------------------------------------------------------- lector
@@ -410,7 +458,9 @@ function moved(quiet) {
   const v = R.view, q = s => $(s, R.root); if (!v || (!v.doc)) return;
   const p = v.progress();
   if (!quiet) { const k = v.i !== undefined ? v.i + '.' + v.page : v.page(); if (R.key !== undefined && k !== R.key) { R.pages++; if (!(R.voice && R.voice.playing)) R.act = Date.now(); } R.key = k; }
-  R.p = p;
+  const ch = v.tocIndex ? v.tocIndex() : -1;
+  if (!quiet && !S.chapterDone && p > R.p && p - R.p < 0.05 && ((R.ch >= 0 && ch === R.ch + 1) || p >= 0.999)) set({ chapterDone: true });
+  R.p = p; R.ch = ch;
   const sec = v.section();
   q('.foot').children[0].textContent = sec; q('.foot').children[1].textContent = v instanceof PdfView ? v.label().replace('Página ', '').replace(' de ', ' / ') : pct(p);
   q('.tt small').textContent = sec;
@@ -530,6 +580,8 @@ const ACT = {
   vvoice: d => { set({ voices: Object.assign({}, S.voices, { [vlang().slice(0, 2)]: d.k }) }); revoice(); refreshVoice(); },
   voiceset: () => call('tts', { cmd: 'settings' }),
   kofi: () => call('openUrl', { url: KOFI }),
+  donate: () => { call('openUrl', { url: KOFI }); hideSupport(); }, later: hideSupport,
+  shareread: d => shareReading(d.id), sharepick: d => pickShare(d.k), qprev: () => stepQuote(-1), qnext: () => stepQuote(1), sharesend: sendShare,
   gomark: d => { const m = db.marks[d.id]; if (R) { popAll(); chrome(false); R.view.goto(m.pos.page ? m.pos : { i: m.pos.i, c: m.pos.c, f: m.pos.f }); } else openBook(m.book, m.pos); },
   delmark: d => { delMark(d.id); if (R && layers.length) { pop(); tocSheet('marks'); } },
   search: searchSheet, lock: () => lockPage(true), unlock: () => { lockPage(false); toast('Página desbloqueada'); }, locked: () => toast('Toca el candado para desbloquear'),
@@ -644,5 +696,6 @@ window.onBack = () => {
 document.body.innerHTML = `<main id="main"></main><button id="fab" data-act="add" hidden>${icon('add')}Agregar</button><nav id="nav"></nav><div id="busy" hidden><div class="cookie spin"></div><span></span></div><div id="toast" role="status"></div>`;
 db = call('state'); S = Object.assign({}, DEFAULTS, db.settings); stats = new Stats(db); setInterval(tick, 5000);
 env = Object.assign(env, call('ready'));
+if (!(S.launches >= 2)) set({ launches: (S.launches || 0) + 1 });
 applyTheme(); render();
 for (const b of books()) if (!b.ready) prepare(b.id);

@@ -24,6 +24,7 @@ jobs:
       - run: cd test && npx playwright install --with-deps chromium
       - run: test/run.sh e2e.js
       - run: test/run.sh nuevo.js
+      - run: test/run.sh apoyo.js
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: capturas-interfaz, path: test/shots, retention-days: 7, if-no-files-found: ignore }

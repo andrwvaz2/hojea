@@ -271,6 +271,13 @@ class MainActivity : Activity() {
                         .putExtra(Intent.EXTRA_SUBJECT, a.optString("subject"))
                     open(Intent.createChooser(i, null)); true
                 }
+                "shareImage" -> { // la imagen de "Compartir mi lectura"
+                    ShareProvider.file(this@MainActivity).writeBytes(Core.base64(a.getString("data")))
+                    val i = Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, ShareProvider.URI)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    i.clipData = ClipData.newRawUri("Mi lectura", ShareProvider.URI) // permiso también para la vista previa
+                    open(Intent.createChooser(i, null).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)); true
+                }
                 "define" -> { // diccionarios y traductores instalados en el teléfono
                     val i = Intent("android.intent.action.PROCESS_TEXT").setType("text/plain")
                         .putExtra("android.intent.extra.PROCESS_TEXT", a.getString("text"))

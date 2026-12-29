@@ -16,7 +16,7 @@ exports.start = async (opt = {}) => {
       if (a.cmd === 'voices') { if (window.__nottss) say({ err: 'motor' }); else say({ voices: [{ name: 'v1', place: 'México' }, { name: 'v2', place: 'Estados Unidos' }], lang: a.lang }); }
       else if (a.cmd === 'speak') { if (window.__nottss) return; if (a.flush) { q = a.items; loop(++run); } else q.push(...a.items); }
       else if (a.cmd !== 'settings') { run++; q = []; } }, 0);
-    window.Native = { call(m, j) { if (['pickFiles', 'pickFolder', 'openUrl', 'bars', 'back', 'tts', 'copy', 'share', 'define'].includes(m)) { window.__log(m, j); if (m === 'tts') tts(JSON.parse(j)); return '{"ok":true}'; } if (m === 'ready') return JSON.stringify({ ok: window.__env });
+    window.Native = { call(m, j) { if (['pickFiles', 'pickFolder', 'openUrl', 'bars', 'back', 'tts', 'copy', 'share', 'shareImage', 'define'].includes(m)) { window.__log(m, j); if (m === 'tts') tts(JSON.parse(j)); return '{"ok":true}'; } if (m === 'ready') return JSON.stringify({ ok: window.__env });
       const x = new XMLHttpRequest(); x.open('POST', '/__call', false); x.send(m + '\n' + j); return x.responseText; } };
   }, Object.assign({ dark: false, insets: { t: 32, b: 20, l: 0, r: 0 }, fontScale: 1, version: '1.0.0' }, opt.env));
   await page.goto(B + '/');

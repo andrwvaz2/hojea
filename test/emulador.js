@@ -63,7 +63,7 @@ const centre = async () => { const [W, H] = await size(); sh(`input tap ${W / 2 
   try { sh('content call --method scan_volume --uri content://media --arg external_primary'); } catch (e) {}
 
   await section('Instalación', async () => {
-    T('el APK normal se instala', /Success/.test(adb('install', '-r', path.join(ROOT, 'dist/Hojea-1.1.9.apk')))); launch(); await w(6000);
+    T('el APK normal se instala', /Success/.test(adb('install', '-r', path.join(ROOT, 'dist/Hojea-1.2.0.apk')))); launch(); await w(6000);
     T('abre y sigue viva', !!pid() && front().includes(PKG), front()); shot('01-apk-normal');
     T('no tiene permiso de internet', !/android\.permission\.INTERNET/.test(sh(`dumpsys package ${PKG}`)));
     adb('uninstall', PKG); adb('install', path.join(ROOT, 'dist/Hojea-debug.apk')); launch(); await attach();
@@ -150,6 +150,19 @@ const centre = async () => { const [W, H] = await size(); sh(`input tap ${W / 2 
     await openBook('Manual'); T('el PDF pinta sus páginas y su texto', await until(() => js(() => { const c = document.querySelector('.page canvas'); return c && c.width > 300 && document.querySelectorAll('.textLayer span').length > 5; })), await text('.stage')); shot('13-pdf'); await back();
     T('Atrás regresa a la biblioteca', await until(() => js(() => !document.querySelector('#reader')))); await openBook('Axolote'); T('el cómic muestra sus páginas', await until(() => js(() => { const i = document.querySelector('.page img'); return i && i.naturalWidth > 300; }))); shot('14-comic'); await back(); await w(500);
     await openBook('Kindle nuevo'); T('el AZW3 abre', await until(() => js(() => document.querySelector('.stage iframe').contentDocument.body.childElementCount > 0))); shot('15-azw3'); await back(); await w(500);
+  });
+  await section('Compartir mi lectura', async () => {
+    await js(() => { if (document.querySelector('#reader')) { while (document.querySelector('#reader.in')) onBack(); } }); await w(900);
+    const id = await js(() => Object.values(JSON.parse(Native.call('state', '{}')).ok.books).find(b => b.title.includes('Manual')).id);
+    const hold = await until(() => js(id => { const e = document.querySelector(`#shelf [data-id="${id}"]`); if (!e) return null; e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return [(r.x + r.width / 2) * devicePixelRatio, (r.y + r.height / 3) * devicePixelRatio]; }, id));
+    await w(500); sh(`input swipe ${hold[0] | 0} ${hold[1] | 0} ${hold[0] | 0} ${hold[1] | 0} 900`); await w(900);
+    await tapEl('.scrim.in [data-act=shareread]'); await w(2500); shot('19-elegir');
+    await tapEl('.scrim.in [data-act=sharesend]');
+    const chooser = await until(() => /chooser|resolver|intentresolver/i.test(front()), 15000); await w(6000); shot('19-compartir');
+    T('se abre el menú de compartir de Android', chooser, front());
+    T('la imagen se generó', +sh(`run-as ${PKG} stat -c %s cache/mi-lectura.png`).trim() > 10000);
+    const denied = sh('content read --uri content://io.github.andrwvaz2.hojea.share/mi-lectura.png 2>&1 | head -c 300; true'); T('otra app sin permiso no puede leerla', !/PNG/.test(denied), denied.slice(0, 200));
+    await back(); launch(); await w(1000);
   });
   await section('Persistencia y salida', async () => {
     const p = await js(() => JSON.stringify(Object.values(JSON.parse(Native.call('state', '{}')).ok.books).map(b => [b.id, b.progress]).sort())); sh(`am force-stop ${PKG}`); await w(800); launch(); await attach(); await until(() => js(() => document.querySelectorAll('.card').length >= 6));

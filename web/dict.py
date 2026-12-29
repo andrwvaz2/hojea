@@ -28,7 +28,7 @@ shard('es-en', sorted(set(freedict('spa-eng')))); shard('en-es', sorted(set(free
 def thes():
     L = open('/usr/share/mythes/th_es_MX_v2.dat', encoding='latin-1').read().split('\n'); i = 1
     while i < len(L) and '|' in L[i]:
-        w, n = L[i].split('|'); g = [', '.join(x.split('|')[1:]) for x in L[i + 1:i + 1 + int(n)]]; i += 1 + int(n)
+        w, n = L[i].split('|'); g = [', '.join(x.split('|')[1:]).replace(' (NoRAE)', '') for x in L[i + 1:i + 1 + int(n)]]; i += 1 + int(n)
         yield w, '|'.join(g)
 shard('sin', thes())
 here = os.path.dirname(os.path.abspath(__file__))

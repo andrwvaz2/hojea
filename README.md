@@ -46,19 +46,23 @@
 
 <table>
   <tr>
-    <td align="center" width="25%">
+    <td align="center" width="20%">
+      <img src="docs/img/compartir.webp" alt="Compartir mi lectura: tarjetas Portada y Cita"><br>
+      <sub><b>Compartir mi lectura</b></sub>
+    </td>
+    <td align="center" width="20%">
       <img src="docs/img/biblioteca.webp" alt="Biblioteca de Hojea"><br>
       <sub><b>Biblioteca</b></sub>
     </td>
-    <td align="center" width="25%">
+    <td align="center" width="20%">
       <img src="docs/img/diccionario.webp" alt="Diccionario sin conexión"><br>
       <sub><b>Diccionario sin conexión</b></sub>
     </td>
-    <td align="center" width="25%">
+    <td align="center" width="20%">
       <img src="docs/img/lectura.webp" alt="Estadísticas de lectura"><br>
       <sub><b>Estadísticas y racha</b></sub>
     </td>
-    <td align="center" width="25%">
+    <td align="center" width="20%">
       <img src="docs/img/ajustes.webp" alt="Ajustes de apariencia y Material You"><br>
       <sub><b>Apariencia y paletas</b></sub>
     </td>
@@ -103,6 +107,7 @@
 | **Lectura** | Temas claro, sepia, noche y negro puro (OLED). Tipografías integradas (*Literata*, *Google Sans Flex*, *Atkinson Hyperlegible* o la del libro), ajustes de tamaño, interlineado, márgenes y justificación, índice de capítulos, búsqueda interna, bloqueo de página y tiempo restante estimado según tu ritmo. |
 | **Biblioteca** | Importa archivos sueltos o carpetas completas, o abre libros con *Abrir con* y *Compartir*. Vista en cuadrícula o lista, búsqueda por título o autor, filtros de avance y colores de Material You (Android 12+) o seis paletas propias. |
 | **Diccionario local** | Mantén presionada una palabra para ver definiciones en español (~99 000 entradas de Wikcionario), sinónimos (RLA-ES), traducción ES ↔ EN (FreeDict) y definiciones en inglés (WordNet), reconociendo conjugaciones, irregulares y pronombres pegados. También puede buscar en otras apps instaladas o abrir Wikcionario en el navegador. |
+| **Compartir mi lectura** | Desde las opciones de un libro, crea una imagen con su portada y tu avance, o con una frase subrayada. Se genera en el teléfono y se envía con el menú de compartir de Android. |
 | **Notas y subrayados** | Cuatro colores de subrayado, notas y marcadores reunidos en una sola pestaña, con exportación de las notas de un libro en Markdown agrupadas por capítulo. |
 | **Lectura en voz alta** | Usa únicamente voces instaladas en el teléfono, resalta la frase actual y cambia de página y capítulo automáticamente. Sigue leyendo con la pantalla apagada, con controles en la notificación, soporte para botones de audífonos, ajuste de velocidad y temporizador. |
 | **Estadísticas** | Meta diaria, racha actual y mejor racha, gráficas por 7 días, 30 días o 12 meses y tiempo por libro. Solo cuenta mientras lees o escuchas. |
@@ -145,7 +150,7 @@ cd web && npm install && cd ..
 KS=/ruta/hojea.keystore KS_PASS=... ./build.sh
 ```
 
-El APK firmado queda en `dist/Hojea-1.1.9.apk`. Con `DEBUG=1` genera un APK depurable para el emulador.
+El APK firmado queda en `dist/Hojea-1.2.0.apk`. Con `DEBUG=1` genera un APK depurable para el emulador.
 
 > [!NOTE]
 > Guarda `hojea.keystore` y su contraseña fuera del repositorio. Sin esa llave no se puede actualizar una app ya instalada.

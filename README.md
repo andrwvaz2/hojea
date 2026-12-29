@@ -217,3 +217,12 @@ Hojea se distribuye bajo la [GPL-3.0](LICENSE). Incluye código, tipografías y 
     <img src="marca/kofi.gif" alt="Apóyame en Ko-fi" width="240">
   </a>
 </div>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/mostaza/mostaza-claro.svg">
+    <img src=".github/mostaza/mostaza-color.svg" alt="Mostaza" width="160">
+  </picture>
+  <br>
+  <sub>una app de Mostaza · De lo pequeño, fruto</sub>
+</p>

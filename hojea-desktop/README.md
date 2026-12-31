@@ -162,6 +162,7 @@ prueba/correr.sh                                  # la ventana real, con un libr
 - `src-tauri/src/core.rs` — biblioteca y archivos; el equivalente de `Core.kt`.
 - `src-tauri/src/main.rs` — ventana, diálogos de archivo y el esquema interno `hojea://`. No abre ningún puerto.
 - `src-tauri/src/puente.js` — conecta la interfaz con Rust.
+- `licencias.py` — reúne los avisos de las bibliotecas de Rust; ejecútalo al cambiar `Cargo.lock`.
 - `prueba/` — prueba dentro de la ventana real.
 
 </details>

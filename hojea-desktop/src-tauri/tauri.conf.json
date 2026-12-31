@@ -16,7 +16,7 @@
     "shortDescription": "Lector de libros sin conexión",
     "longDescription": "Lee tus libros EPUB, MOBI y TXT en calma: gratis, sin anuncios, sin cuentas y sin conexión.",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
-    "resources": { "../../LICENSE": "licencias/GPL-3.0.txt", "../www/licenses/": "licencias/", "../www/dict/licencias/": "licencias/diccionarios/" },
+    "resources": { "../../LICENSE": "licencias/GPL-3.0.txt", "licencias-rust.txt": "licencias/bibliotecas-rust.txt", "../www/licenses/": "licencias/", "../www/dict/licencias/": "licencias/diccionarios/" },
     "fileAssociations": [
       { "ext": ["epub"], "name": "Libro EPUB", "mimeType": "application/epub+zip", "role": "Viewer" },
       { "ext": ["mobi", "azw3"], "name": "Libro MOBI", "mimeType": "application/x-mobipocket-ebook", "role": "Viewer" }

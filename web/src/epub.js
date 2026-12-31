@@ -1,4 +1,4 @@
-import { call, clamp } from './native.js';
+import { call, clamp, PC } from './native.js';
 import { sentences } from './sentences.js';
 import { matches, LIMIT } from './find.js';
 
@@ -142,7 +142,8 @@ export class EpubView {
     for (const s of this.info.spine) { this.before.push(acc); acc += s.size; }
     this.frame = document.createElement('iframe');
     // Sin allow-scripts: el contenido del libro no puede ejecutar código.
-    this.frame.setAttribute('sandbox', 'allow-same-origin');
+    // WebKit (Linux y Mac) no entrega clics ni teclas sin allow-scripts; ahí lo impide la CSP con la que se sirve el libro.
+    this.frame.setAttribute('sandbox', 'allow-same-origin' + (window.Native.webkit ? ' allow-scripts' : ''));
     this.frame.setAttribute('title', 'Texto del libro');
     this.stage.appendChild(this.frame);
     await this.load(pos ? clamp(pos.i, 0, this.info.spine.length - 1) : 0, pos || {});
@@ -168,10 +169,11 @@ export class EpubView {
     const html = doc.documentElement; // sin idioma declarado no hay guiones al justificar
     if (this.info.lang && !html.getAttribute('lang') && !html.getAttribute('xml:lang')) html.setAttribute('lang', this.info.lang);
     this.relativeSizes();
-    this.styleEl = doc.createElementNS('http://www.w3.org/1999/xhtml', 'style');
-    (doc.head || doc.documentElement).appendChild(this.styleEl);
+    // Las tipografías van aparte: reescribirlas en cada ajuste haría que WebKit las cargue de nuevo y borre el texto mientras.
+    const style = css => { const s = doc.createElementNS('http://www.w3.org/1999/xhtml', 'style'); s.textContent = css; (doc.head || doc.documentElement).appendChild(s); return s; };
+    style(FONTS); this.styleEl = style('');
     this.css();
-    if (doc.fonts) await Promise.race([doc.fonts.ready, new Promise(r => setTimeout(r, 1500))]);
+    if (doc.fonts) await Promise.race([this.fonts(), new Promise(r => setTimeout(r, 1500))]);
     if (gen !== this.gen) return;
     this.listen();
     this.measure();
@@ -194,6 +196,10 @@ export class EpubView {
     for (const el of Array.from(this.doc.querySelectorAll('[style*="font-size"]'))) fix(el.style);
   }
 
+  faces() { const f = FAMILY[this.hooks.style().font]; return f ? ['', 'italic ', 'bold '].map(s => `${s}16px ${f.split(',')[0]}`) : []; }
+  // WebKit da por lista una tipografía que todavía no empieza a cargar; hay que pedirla antes de medir.
+  fonts() { return Promise.all(this.faces().map(f => this.doc.fonts.load(f))).catch(() => {}).then(() => this.doc.fonts.ready); }
+
   css() {
     const o = this.hooks.style();
     const W = this.W = this.stage.clientWidth, H = this.H = this.stage.clientHeight;
@@ -201,7 +207,7 @@ export class EpubView {
     const M = this.M = Math.max(o.margin + Math.max(o.left, o.right), Math.floor((W - o.size * 38) / 2));
     const { top: T, bottom: B } = o;
     const fam = FAMILY[o.font];
-    this.styleEl.textContent = FONTS + `
+    this.styleEl.textContent = `
 html{box-sizing:border-box!important;width:${W}px!important;height:${H}px!important;min-height:0!important;max-height:none!important;margin:0!important;
 padding:${T}px ${M}px ${B}px!important;column-width:${W - 2 * M}px!important;column-gap:${2 * M}px!important;column-fill:auto!important;
 overflow:hidden!important;font-size:${o.size}px!important;background:${o.bg}!important;color:${o.fg}!important;-webkit-text-size-adjust:none;
@@ -397,7 +403,7 @@ p{orphans:2;widows:2}h1,h2,h3,h4{break-after:avoid;hyphens:manual;text-align:inh
     this.css();
     const settle = () => { if (gen !== this.gen) return; this.measure(); this.jump(keep); this.paintMarks(); if (this.lit) this.light(this.lit); this._c = keep.c === null ? undefined : keep.c; this.hooks.move(true); };
     settle();
-    if (this.doc.fonts && this.doc.fonts.status === 'loading') this.doc.fonts.ready.then(settle);
+    if (this.doc.fonts && (this.doc.fonts.status === 'loading' || !this.faces().every(f => this.doc.fonts.check(f)))) this.fonts().then(settle);
   }
 
   // ---------- subrayados y selección (posición por carácter, sobrevive a cambios de letra)
@@ -506,10 +512,39 @@ p{orphans:2;widows:2}h1,h2,h3,h4{break-after:avoid;hyphens:manual;text-align:inh
       if (this.hadSel) { this.hadSel = false; return; } // este toque solo quitó la selección
       const px = e.clientX + this.win.scrollX, hit = (this.areas || []).find(m => m.l.some(q => px >= q.x - 3 && px <= q.x + q.w + 3 && e.clientY >= q.y && e.clientY <= q.y + q.h));
       if (hit) { this.hooks.highlight(hit.id); return; }
+      if (PC) { this.pcClick(e); return; }
       const x = e.clientX / this.W;
       this.hooks.tap(x < 0.28 ? -1 : x > 0.72 ? 1 : 0);
     });
     d.addEventListener('keydown', e => this.hooks.key(e));
+    if (PC) this.mouse(d);
+  }
+
+  // ---------- ratón (solo en computadora)
+  pcClick(e) { // los márgenes pasan página; sobre el texto se espera por si es doble clic
+    clearTimeout(this.clickT);
+    if (e.clientX < this.M || e.clientX > this.W - this.M) { this.hooks.tap(e.clientX < this.M ? -1 : 1); return; }
+    if (e.detail < 2) this.clickT = setTimeout(() => this.hooks.tap(0), 280);
+  }
+  mouse(d) {
+    d.addEventListener('contextmenu', e => e.preventDefault());
+    d.addEventListener('focusin', e => requestAnimationFrame(() => { // Tab puede llevar a un enlace de otra página
+      const b = d === this.doc && !this.busy && e.target.getClientRects()[0]; if (!b) return;
+      const p = clamp(Math.floor((b.left + this.win.scrollX + 1) / this.W), 0, this.pages - 1);
+      cancelAnimationFrame(this.raf); this.win.scrollTo(p * this.W, 0);
+      if (p !== this.page) { this.page = p; this.moved(); }
+    }));
+    d.addEventListener('dblclick', e => {
+      clearTimeout(this.clickT);
+      const w = this.win.getSelection().toString().trim();
+      if (w && e.clientX >= this.M && e.clientX <= this.W - this.M) this.hooks.word(w);
+    });
+    d.addEventListener('wheel', e => { // un gesto de la rueda es una página
+      e.preventDefault();
+      const v = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX, now = performance.now(), same = now - (this.wheelT || -1e9) < 150;
+      this.wheelT = now;
+      if (v && !same) this.turn(v > 0 ? 1 : -1);
+    }, { passive: false });
   }
 
   link(h) {

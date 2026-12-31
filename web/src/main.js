@@ -1,4 +1,4 @@
-import { call, esc, clamp, pct } from './native.js';
+import { call, esc, clamp, pct, PC } from './native.js';
 import { icon } from './icons.js';
 import { LIMIT } from './find.js';
 import { coverCard, quoteCard } from './card.js';
@@ -18,6 +18,7 @@ const DEFAULTS = { mode: 'auto', black: false, palette: 'system', reader: 'auto'
 const HL = { y: ['#f2c230', 'Amarillo'], g: ['#5fbf78', 'Verde'], b: ['#5ea7ee', 'Azul'], r: ['#ee7fa8', 'Rosa'] };
 const ERR = { drm: 'Este libro tiene protección DRM de la tienda donde se compró. Hojea solo abre libros sin DRM.', error: 'El archivo está dañado o usa un formato que Hojea no entiende.' };
 const SEEDS = [['#4a5c92', 'Tinta'], ['#2e7d5b', 'Jade'], ['#a8482b', 'Barro'], ['#8a6d00', 'Maíz'], ['#8e4a86', 'Bugambilia'], ['#1f7a8c', 'Cenote']];
+const HERE = PC ? 'tu computadora' : 'tu teléfono';
 const collator = new Intl.Collator('es-MX', { sensitivity: 'base', numeric: true });
 const fmtDate = t => new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }).format(t);
 const fmtSize = b => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
@@ -96,7 +97,7 @@ function libraryHtml() {
   const l = books();
   if (!l.length) return `<header class="big"><h1>Biblioteca</h1></header>
     <div class="empty"><div class="cookie">${icon('book')}</div><h2>Tu librero está vacío</h2>
-    <p>Agrega libros EPUB, PDF, MOBI, AZW3, FB2 o TXT y cómics CBZ que ya tengas en el teléfono. Se quedan aquí, sin cuentas ni anuncios.</p>
+    <p>${PC ? 'Agrega libros EPUB, MOBI, AZW3 o TXT que ya tengas en la computadora.' : 'Agrega libros EPUB, PDF, MOBI, AZW3, FB2 o TXT y cómics CBZ que ya tengas en el teléfono.'} Se quedan aquí, sin cuentas ni anuncios.</p>
     <button class="btn" data-act="files">${icon('file')}Elegir archivos</button>
     <button class="btn tonal" data-act="folder">${icon('folder')}Importar una carpeta</button></div>`;
   const cur = l.filter(b => status(b) === 'reading').sort((a, b) => b.opened - a.opened)[0];
@@ -117,7 +118,7 @@ function shelfHtml() {
     <div><h3>${esc(b.title)}</h3><p>${esc(b.author || kind(b))}</p>${b.opened && !b.finished ? `<div class="pr">${wave(b.progress)}<span>${pct(b.progress)}</span></div>` : `<p class="st">${st(b)}</p>`}</div>
     <button class="ib" data-act="detail" data-id="${b.id}" aria-label="Opciones de ${esc(b.title)}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div>`).join('')}</div>`;
   return `<div class="grid">${l.map(b => `<div class="card" data-act="open" data-id="${b.id}" data-hold="detail" role="button" tabindex="0" aria-label="${esc(b.title)}, ${st(b)}">${cover(b)}
-    ${b.finished ? `<span class="badge">${icon('check')}</span>` : ''}<h3>${esc(b.title)}</h3><p>${esc(b.ready ? b.author || kind(b) : 'Preparando…')}</p>${b.opened && !b.finished ? wave(b.progress) : ''}</div>`).join('')}</div>`;
+    ${b.finished ? `<span class="badge">${icon('check')}</span>` : ''}<h3>${esc(b.title)}</h3><p>${esc(b.ready ? b.author || kind(b) : 'Preparando…')}</p>${PC ? `<button class="ib opt" data-act="detail" data-id="${b.id}" aria-label="Opciones de ${esc(b.title)}" title="Opciones">${icon('more')}</button>` : ''}${b.opened && !b.finished ? wave(b.progress) : ''}</div>`).join('')}</div>`;
 }
 
 const nk = m => (m.kind !== 'hl' ? 'mark' : m.note ? 'note' : 'hl');
@@ -126,10 +127,10 @@ function marksHtml() {
   for (const m of all) if (noteFilter === 'all' || nk(m) === noteFilter || (noteFilter === 'hl' && m.kind)) (g[m.book] = g[m.book] || []).push(m);
   const ids = Object.keys(g).sort((a, b) => Math.max(...g[b].map(m => m.created)) - Math.max(...g[a].map(m => m.created)));
   const head = '<header class="big"><h1>Notas</h1></header>';
-  if (!all.length) return `${head}<div class="empty"><div class="cookie">${icon('notes')}</div><h2>Aún no hay notas</h2><p>Mantén presionada una palabra mientras lees para subrayar, escribir una nota o buscarla en el diccionario.</p></div>`;
+  if (!all.length) return `${head}<div class="empty"><div class="cookie">${icon('notes')}</div><h2>Aún no hay notas</h2><p>${PC ? 'Selecciona un texto mientras lees para subrayarlo o escribir una nota.' : 'Mantén presionada una palabra mientras lees para subrayar, escribir una nota o buscarla en el diccionario.'}</p></div>`;
   const chips = [['all', 'Todo'], ['hl', 'Subrayados'], ['note', 'Con nota'], ['mark', 'Marcadores']];
   return head + `<nav class="chips">${chips.map(([k, t]) => `<button class="chip${noteFilter === k ? ' on' : ''}" data-act="notef" data-k="${k}" aria-pressed="${noteFilter === k}">${noteFilter === k ? icon('check') : ''}${t}</button>`).join('')}</nav>` +
-    (ids.length ? ids.map(id => `<section class="group"><h2 class="gt row2"><span>${esc(db.books[id].title)}</span>${g[id].some(m => m.kind) ? `<button class="ib" data-act="sharenotes" data-id="${id}" aria-label="Compartir las notas de este libro">${icon('share')}</button>` : ''}</h2><div class="set">${markRows(g[id])}</div></section>`).join('') : '<p class="none">No hay nada de este tipo.</p>');
+    (ids.length ? ids.map(id => `<section class="group"><h2 class="gt row2"><span>${esc(db.books[id].title)}</span>${g[id].some(m => m.kind) ? `<button class="ib" data-act="sharenotes" data-id="${id}" aria-label="${PC ? 'Exportar' : 'Compartir'} las notas de este libro" title="${PC ? 'Exportar' : 'Compartir'} las notas de este libro">${icon(PC ? 'save' : 'share')}</button>` : ''}</h2><div class="set">${markRows(g[id])}</div></section>`).join('') : '<p class="none">No hay nada de este tipo.</p>');
 }
 function markRows(l) {
   return l.sort((a, b) => a.progress - b.progress).map(m => `<div class="it${m.kind ? ' q' : ''}" data-act="gomark" data-id="${m.id}" role="button" tabindex="0"${m.kind ? ` style="--q:${HL[m.color][0]}"` : ''}>${m.kind ? '' : icon('bookmark')}
@@ -162,7 +163,7 @@ function statsHtml() {
     <div class="sum"><div><b>${l[i].s ? dur(l[i].s) : 'Sin lectura'}</b><small>${esc(l[i].name)}</small></div><div><b>${sum ? dur(sum) : '0 min'}</b><small>En total</small></div></div><div>${chart(l, i, range === 'year' ? 0 : goal)}</div></div>
     <div class="it"><div><b>Meta diaria</b><p>Minutos de lectura al día</p></div>${stepper('goal', S.goal, 'Bajar la meta', 'Subir la meta')}</div></div></section>
   <section class="group tiles">${tiles.map(([v, n]) => `<div><b>${v}</b><small>${n}</small></div>`).join('')}</section>
-  ${bl.length ? `<section class="group"><h2 class="gt">Tiempo por libro</h2><div class="rows">${bl.map(b => `<div class="row" data-act="detail" data-id="${b.id}" role="button" tabindex="0">${cover(b)}<div><h3>${esc(b.title)}</h3><p>${dur(b.time)}${b.finished ? ' · Terminado' : secsLeft(b) ? ` · faltan ~${dur(secsLeft(b))}` : ` · ${pct(b.progress)}`}</p></div></div>`).join('')}</div></section>` : '<p class="none">Tu tiempo se cuenta solo mientras lees o escuchas. Nada sale de tu teléfono.</p>'}`;
+  ${bl.length ? `<section class="group"><h2 class="gt">Tiempo por libro</h2><div class="rows">${bl.map(b => `<div class="row" data-act="detail" data-id="${b.id}" role="button" tabindex="0">${cover(b)}<div><h3>${esc(b.title)}</h3><p>${dur(b.time)}${b.finished ? ' · Terminado' : secsLeft(b) ? ` · faltan ~${dur(secsLeft(b))}` : ` · ${pct(b.progress)}`}</p></div></div>`).join('')}</div></section>` : `<p class="none">Tu tiempo se cuenta solo mientras lees${PC ? '' : ' o escuchas'}. Nada sale de ${HERE}.</p>`}`;
 }
 function tick() {
   if (!R || !R.opened) return;
@@ -217,7 +218,7 @@ function refreshVoice() { const l = layers[layers.length - 1]; if (l && l.voice 
 function float() { // barra inferior: acciones sobre la selección o controles de voz
   if (!R) return; const f = $('.float', R.root); let h = '';
   if (R.sel) h = `<div class="cols">${Object.entries(HL).map(([k, [c, n]]) => `<button class="swt" style="--q:${c}" data-act="hl" data-k="${k}" aria-label="Subrayar en ${n.toLowerCase()}"></button>`).join('')}</div>
-    <div class="acts2">${[['hlnote', 'note', 'Nota'], ['dict', 'dict', 'Diccionario'], ['listenhere', 'headphones', 'Escuchar'], ['copy', 'copy', 'Copiar']].filter(x => x[0] !== 'listenhere' || reflow(db.books[R.id])).map(([a, i, t]) => `<button data-act="${a}">${icon(i)}<span>${t}</span></button>`).join('')}</div>`;
+    <div class="acts2">${[['hlnote', 'note', 'Nota'], ['dict', 'dict', 'Diccionario'], ['listenhere', 'headphones', 'Escuchar'], ['copy', 'copy', 'Copiar']].filter(x => x[0] !== 'listenhere' || (!PC && reflow(db.books[R.id]))).map(([a, i, t]) => `<button data-act="${a}">${icon(i)}<span>${t}</span></button>`).join('')}</div>`;
   else if (R.voice) h = `<div class="vc">${btn('vopts', 'timer', 'Velocidad, voz y temporizador')}${btn('vprev', 'prev', 'Frase anterior')}<button class="big2" data-act="vtoggle" aria-label="${R.voice.playing ? 'Pausar' : 'Seguir'}">${icon(R.voice.playing ? 'pause' : 'play')}</button>${btn('vnext', 'next', 'Frase siguiente')}${btn('vstop', 'close', 'Terminar lectura en voz alta')}</div>`;
   f.hidden = !h; if (h !== R.floatHtml) { f.innerHTML = h; R.floatHtml = h; }
   R.root.classList.toggle('floating', !!h); placeToast(); f.classList.toggle('up', !!(R.sel && R.sel.low));
@@ -238,7 +239,7 @@ function markSheet(id) {
   const m = db.marks[id]; chrome(false);
   sheet(`<div class="hq" style="--q:${HL[m.color][0]}"><p>${esc(m.snippet)}</p></div>${m.note ? `<p class="nt pad">${esc(m.note)}</p>` : ''}
     <div class="cols pad">${Object.entries(HL).map(([k, [c, n]]) => `<button class="swt${m.color === k ? ' on' : ''}" style="--q:${c}" data-act="hlcolor" data-id="${id}" data-k="${k}" aria-label="${n}" aria-pressed="${m.color === k}">${m.color === k ? icon('check') : ''}</button>`).join('')}</div>
-    <div class="set">${[['editnote', 'note', m.note ? 'Editar nota' : 'Agregar nota'], ['copy', 'copy', 'Copiar'], ['sharesel', 'share', 'Compartir']].map(([a, i, t]) => `<div class="it" data-act="${a}" data-id="${id}" role="button" tabindex="0">${icon(i)}<div><b>${t}</b></div></div>`).join('')}
+    <div class="set">${[['editnote', 'note', m.note ? 'Editar nota' : 'Agregar nota'], ['copy', 'copy', 'Copiar'], ['sharesel', 'share', 'Compartir']].filter(x => !PC || x[0] !== 'sharesel').map(([a, i, t]) => `<div class="it" data-act="${a}" data-id="${id}" role="button" tabindex="0">${icon(i)}<div><b>${t}</b></div></div>`).join('')}
     <div class="it err" data-act="hldel" data-id="${id}" role="button" tabindex="0">${icon('del')}<div><b>Quitar subrayado</b></div></div></div>`);
 }
 async function define(text) {
@@ -248,7 +249,7 @@ async function define(text) {
   if (words.length > 1 && !d.html) { sheet(`<h2>¿Qué palabra buscas?</h2><div class="fonts">${Array.from(new Set(words.map(x => x.toLowerCase()))).filter(x => x.length > 2).slice(0, 40).map(x => `<button class="chip" data-act="word" data-w="${esc(x)}">${esc(x)}</button>`).join('')}</div>`, 'look'); return; }
   const w = words.join(' ') || text.slice(0, 60);
   sheet(`<h2 class="dw">${esc(w)}</h2><div class="dict">${d.html || '<p class="none">Esta palabra no está en los diccionarios sin conexión.</p>'}</div>
-    <div class="set"><div class="it" data-act="otherdict" data-w="${esc(w)}" role="button" tabindex="0">${icon('dict')}<div><b>Buscar en otra app</b><p>Diccionarios o traductores que tengas instalados</p></div></div>
+    <div class="set">${PC ? '' : `<div class="it" data-act="otherdict" data-w="${esc(w)}" role="button" tabindex="0">${icon('dict')}<div><b>Buscar en otra app</b><p>Diccionarios o traductores que tengas instalados</p></div></div>`}
     <div class="it" data-act="wikt" data-w="${esc(w.toLowerCase())}" role="button" tabindex="0">${icon('web')}<div><b>Definición en Wikcionario</b><p>Se abre en tu navegador</p></div></div></div>`);
 }
 
@@ -265,12 +266,12 @@ function settingsHtml() {
     <div class="it col"><b>Color</b><div class="pals">${pals.map(([v, n]) => { const c = scheme(v === 'system' ? env.palette : v, isDark(), false);
       return `<button class="pal${v === curPal ? ' on' : ''}" data-act="set" data-k="palette" data-v="${v}" aria-pressed="${v === curPal}"><i style="background:conic-gradient(${c.primary} 50%,${c['tertiary-container']} 0 75%,${c['secondary-container']} 0)">${v === curPal ? `<u>${icon('check')}</u>` : ''}</i>${n}</button>`; }).join('')}</div></div>
   </div></section>
-  <section class="group"><h2 class="gt">Lectura</h2><div class="set">${readingRows()}
-    <div class="it" data-act="toggle" data-k="awake" role="button" tabindex="0">${icon('awake')}<div><b>Mantener pantalla encendida</b><p>Solo mientras tienes un libro abierto</p></div>${sw('awake', S.awake)}</div></div></section>
-  <section class="group"><h2 class="gt">Voz</h2><div class="set">${voiceRows()}</div></section>
+  <section class="group"><h2 class="gt">Lectura</h2><div class="set">${readingRows()}${PC ? '' : `
+    <div class="it" data-act="toggle" data-k="awake" role="button" tabindex="0">${icon('awake')}<div><b>Mantener pantalla encendida</b><p>Solo mientras tienes un libro abierto</p></div>${sw('awake', S.awake)}</div>`}</div></section>
+  ${PC ? '' : `<section class="group"><h2 class="gt">Voz</h2><div class="set">${voiceRows()}</div></section>`}
   <section class="group"><h2 class="gt">Acerca de</h2><div class="set">
-    <div class="it">${icon('shield')}<div><b>Privacidad</b><p>Hojea no pide permiso de internet. Tus libros, notas y estadísticas solo existen en este teléfono; si desinstalas la app, se borran.</p></div></div>
-    <div class="it">${icon('book')}<div><b>Hojea ${esc(env.version || '')}</b><p class="long">Usa PDF.js, foliate-js, fflate, Material Color Utilities, Material Symbols y las tipografías Literata, Google Sans Flex y Atkinson Hyperlegible. Diccionarios: FreeDict, Wikcionario (CC BY-SA 4.0), sinónimos de RLA-ES y WordNet.</p></div></div></div></section>`;
+    <div class="it">${icon('shield')}<div><b>Privacidad</b><p>${PC ? `Hojea no se conecta a internet. Tus libros, notas y estadísticas solo existen en esta computadora, en ${esc(env.dir)}` : 'Hojea no pide permiso de internet. Tus libros, notas y estadísticas solo existen en este teléfono; si desinstalas la app, se borran.'}</p></div></div>
+    <div class="it">${icon('book')}<div><b>Hojea ${esc(env.version || '')}</b><p class="long">Usa ${PC ? 'Tauri' : 'PDF.js'}, foliate-js, fflate, Material Color Utilities, Material Symbols y las tipografías Literata, Google Sans Flex y Atkinson Hyperlegible. Diccionarios: FreeDict, Wikcionario (CC BY-SA 4.0), sinónimos de RLA-ES y WordNet.</p></div></div></div></section>`;
 }
 const stepper = (k, v, dn, up) => `<div class="stp"><button class="ib tonal" data-act="step" data-k="${k}" data-d="-1" aria-label="${dn}">${icon('minus')}</button><output>${v}</output><button class="ib tonal" data-act="step" data-k="${k}" data-d="1" aria-label="${up}">${icon('add')}</button></div>`;
 function themeDots() {
@@ -350,7 +351,7 @@ function detail(id) {
     <p class="dim">${kind(b)} · ${fmtSize(b.size)}${b.time >= 60 ? ` · ${dur(b.time)} leídos` : ''}</p><div class="pr">${wave(b.finished ? 1 : b.progress)}<span>${pct(b.finished ? 1 : b.progress)}</span></div></div></div>
     <button class="btn wide" data-act="open" data-id="${id}">${icon('book')}${b.opened && !b.finished ? 'Seguir leyendo' : 'Leer'}</button>
     <div class="set"><div class="it" data-act="finish" data-id="${id}" role="button" tabindex="0">${icon('done')}<div><b>${b.finished ? 'Marcar como no terminado' : 'Marcar como terminado'}</b></div></div>
-    <div class="it" data-act="shareread" data-id="${id}" role="button" tabindex="0">${icon('share')}<div><b>Compartir mi lectura</b></div></div>
+    ${PC ? '' : `<div class="it" data-act="shareread" data-id="${id}" role="button" tabindex="0">${icon('share')}<div><b>Compartir mi lectura</b></div></div>`}
     <div class="it" data-act="restart" data-id="${id}" role="button" tabindex="0">${icon('restart')}<div><b>Empezar desde cero</b></div></div>
     <div class="it" data-act="rename" data-id="${id}" role="button" tabindex="0">${icon('edit')}<div><b>Editar título y autor</b></div></div>
     <div class="it" data-act="cover" data-id="${id}" role="button" tabindex="0">${icon('image')}<div><b>Cambiar portada</b></div></div>
@@ -403,10 +404,10 @@ async function openBook(id, pos) {
   if (b.broken) { dialog('No se pudo abrir', `<p>${ERR[b.broken]}</p>`, 'Entendido', ''); return; }
   const root = document.createElement('div'); root.id = 'reader';
   root.innerHTML = `<div class="stage"></div><div class="foot"><span></span><span></span></div><div class="loading"><div class="cookie spin"></div></div>
-    <div class="top">${btn('closebook', 'back', 'Volver a la biblioteca')}<div class="tt"><b>${esc(b.title)}</b><small></small></div>${b.type === 'cbz' ? '' : btn('search', 'search', 'Buscar en el libro')}${btn('lock', 'lockOpen', 'Bloquear la página')}${btn('mark', 'bookmarkO', 'Agregar marcador')}</div>
+    <div class="top">${btn('closebook', 'back', 'Volver a la biblioteca')}<div class="tt"><b>${esc(b.title)}</b><small></small></div>${b.type === 'cbz' ? '' : btn('search', 'search', 'Buscar en el libro')}${PC ? btn('full', 'full', 'Pantalla completa (F11)') : btn('lock', 'lockOpen', 'Bloquear la página')}${btn('mark', 'bookmarkO', 'Agregar marcador')}</div>
     <button class="return" data-act="return" hidden>${icon('undo')}Regresar a donde estabas</button>
     <div class="bot"><div class="pl"><span></span><span></span></div><label class="sl">${wave(0, true)}<input type="range" min="0" max="1000" value="0" aria-label="Avance del libro"></label>
-      <div class="tools">${tool('toc', 'toc', 'Índice y marcadores', 'Índice')}${reflow(b) ? '' : tool('zoomout', 'zoomout', 'Alejar', 'Alejar') + tool('zoomin', 'zoomin', 'Acercar', 'Acercar')}${b.type === 'cbz' ? '' : tool('listen', 'headphones', 'Leer en voz alta', 'Escuchar')}${tool('night', 'moon', 'Modo noche', 'Noche')}${tool('look', reflow(b) ? 'text' : 'palette', reflow(b) ? 'Texto y apariencia' : 'Color de la página', reflow(b) ? 'Texto' : 'Color')}</div></div>
+      <div class="tools">${tool('toc', 'toc', 'Índice y marcadores', 'Índice')}${reflow(b) ? '' : tool('zoomout', 'zoomout', 'Alejar', 'Alejar') + tool('zoomin', 'zoomin', 'Acercar', 'Acercar')}${PC || b.type === 'cbz' ? '' : tool('listen', 'headphones', 'Leer en voz alta', 'Escuchar')}${tool('night', 'moon', 'Modo noche', 'Noche')}${tool('look', reflow(b) ? 'text' : 'palette', reflow(b) ? 'Texto y apariencia' : 'Color de la página', reflow(b) ? 'Texto' : 'Color')}</div></div>
     <div class="lock" data-act="locked" hidden><button class="ib tonal" data-act="unlock" aria-label="Desbloquear la página" title="Desbloquear la página">${icon('lock')}</button></div>
     <div class="float" hidden></div>`;
   document.body.appendChild(root);
@@ -419,8 +420,8 @@ async function openBook(id, pos) {
       return { bg: c.bg, fg: c.fg, night: dark, recolor: c.key !== 'light', link: dark ? '#a9c0ff' : '#3a5bb8', font: S.font, size: S.size, lh: S.lh, margin: S.margin, justify: S.justify,
         left: i.l, right: i.r, top: reflow(b) ? Math.max(i.t, 20) + 16 : i.t + 4, bottom: reflow(b) ? (r.voice ? i.b + 108 : 46) : 40 }; }, // con voz, el texto deja libre su barra
     marks: () => Object.values(db.marks).filter(m => m.book === id), color: k => (HL[k] || HL.y)[0], voice: () => (readerColors().dark ? '#7f9cf0' : '#7ea0ff'),
-    select: x => { if (R === r) { r.sel = x; if (x) { r.act = Date.now(); if (r.chrome) chrome(false); } float(); } }, highlight: m => { if (R === r) markSheet(m); },
-    move: quiet => { if (R === r) moved(quiet); }, tap: z => { if (R !== r) return; r.act = Date.now(); if (r.chrome || z === 0) chrome(!r.chrome); else r.view.turn(z); },
+    select: x => { if (R === r) { r.sel = x; if (x) { r.act = Date.now(); if (r.chrome) chrome(false); } float(); } }, highlight: m => { if (R === r) markSheet(m); }, word: w => { if (R === r) define(w); },
+    move: quiet => { if (R === r) moved(quiet); }, tap: z => { if (R !== r) return; r.act = Date.now(); if (z === 0 || (r.chrome && !PC)) chrome(!r.chrome); else r.view.turn(z); },
     end: () => { chrome(true); }, external: u => confirmLink(u), jumped: p => { r.ret = p; $('.return', root).hidden = false; clearTimeout(r.retT); r.retT = setTimeout(() => { $('.return', root).hidden = true; }, 9000); }, key: onKey,
     password: async (send, wrong, cancel) => {
       const f = await dialog('PDF protegido', `<p>${wrong ? 'Esa contraseña no es correcta. Inténtalo de nuevo.' : 'Escribe la contraseña del documento. Hojea no la guarda.'}</p><input class="field" name="pw" type="password" autocomplete="off" aria-label="Contraseña">`, 'Abrir');
@@ -434,7 +435,7 @@ async function openBook(id, pos) {
     $('.loading', root).remove();
     patchBook(id, { opened: Date.now() });
     r.opened = true; save();
-    if (!db.settings.hinted) { chrome(true); set({ hinted: true }); }
+    if (!db.settings.hinted) { chrome(true); set({ hinted: true }); if (PC) toast('Pasa de página con las flechas, la rueda o un clic en los márgenes. Doble clic en una palabra abre el diccionario.'); }
   } catch (e) {
     if (R !== r) return;
     console.error('abrir', e);
@@ -505,7 +506,7 @@ function tocSheet(which = 'toc') {
   const v = R.view, cur = v.tocIndex ? v.tocIndex() : -1, ms = Object.values(db.marks).filter(m => m.book === R.id);
   const el = sheet(`<div class="seg"><button class="${which === 'toc' ? 'on' : ''}" data-act="toctab" data-k="toc"><span>Índice</span></button><button class="${which === 'marks' ? 'on' : ''}" data-act="toctab" data-k="marks"><span>Notas y marcadores</span></button></div>
     <div class="scroll">${which === 'toc' ? (v.toc.length ? v.toc.map((t, k) => `<button class="tc d${t.depth}${k === cur ? ' on' : ''}" data-act="gotoc" data-k="${k}"><span>${esc(t.label)}</span>${t.page ? `<em>${t.page}</em>` : ''}</button>`).join('') : '<p class="none">Este archivo no trae índice.</p>')
-      : ms.length ? `<div class="set">${markRows(ms)}</div>` : '<p class="none">No tienes notas ni marcadores en este libro. Mantén presionada una palabra para subrayar.</p>'}</div>`, 'tall');
+      : ms.length ? `<div class="set">${markRows(ms)}</div>` : `<p class="none">No tienes notas ni marcadores en este libro. ${PC ? 'Selecciona un texto' : 'Mantén presionada una palabra'} para subrayar.</p>`}</div>`, 'tall');
   const on = $('.tc.on', el); if (on) on.scrollIntoView({ block: 'center' });
 }
 const lookHtml = () => (!reflow(db.books[R.id]) ? `<h2>Color de la página</h2><div class="set"><div class="it col">${themeDots()}</div></div><p class="dim pad">${db.books[R.id].type === 'cbz' ? 'En un cómic solo cambia el fondo, no los colores del dibujo.' : 'En un PDF el tamaño de letra es fijo.'} Acerca con dos dedos o con doble toque.</p>` : `<h2>Texto y apariencia</h2><div class="set">${readingRows()}</div>`);
@@ -545,7 +546,7 @@ function settingChanged(k) {
 const ACT = {
   tab: d => { tab = d.k; query = null; render(); },
   files: () => { popAll(); call('pickFiles'); }, folder: () => { popAll(); call('pickFolder'); },
-  add: () => sheet(`<h2>Agregar libros</h2><div class="set"><div class="it" data-act="files" role="button" tabindex="0">${icon('file')}<div><b>Elegir archivos</b><p>EPUB, PDF, MOBI, AZW3, FB2, TXT o CBZ</p></div></div>
+  add: () => sheet(`<h2>Agregar libros</h2><div class="set"><div class="it" data-act="files" role="button" tabindex="0">${icon('file')}<div><b>Elegir archivos</b><p>${PC ? 'EPUB, MOBI, AZW3 o TXT' : 'EPUB, PDF, MOBI, AZW3, FB2, TXT o CBZ'}</p></div></div>
     <div class="it" data-act="folder" role="button" tabindex="0">${icon('folder')}<div><b>Importar una carpeta</b><p>Busca todos los libros que haya dentro. Los TXT se agregan uno por uno.</p></div></div></div>`),
   filter: d => { filter = d.k; render(true); },
   find: () => { query = ''; render(); $('#q').focus(); }, unfind: () => { query = null; render(); },
@@ -560,7 +561,7 @@ const ACT = {
     if (f && f.title.trim()) { patchBook(d.id, { title: f.title.trim(), author: f.author.trim() }); render(true); } },
   cover: d => { if (!db.books[d.id].ready) return toast('Este libro se está preparando'); pickCover(d.id); },
   delete: async d => { pop(); const b = db.books[d.id], n = Object.values(db.marks).filter(m => m.book === d.id).length;
-    if (!await dialog('¿Quitar este libro?', `<p>Se borrarán la copia de “${esc(b.title)}”, tu avance${n ? ` y ${n} nota${n > 1 ? 's' : ''} o marcador${n > 1 ? 'es' : ''}` : ''}. El archivo original de tu teléfono no se toca.</p>`, 'Quitar')) return;
+    if (!await dialog('¿Quitar este libro?', `<p>Se borrarán la copia de “${esc(b.title)}”, tu avance${n ? ` y ${n} nota${n > 1 ? 's' : ''} o marcador${n > 1 ? 'es' : ''}` : ''}. El archivo original ${PC ? '' : 'de tu teléfono '}no se toca.</p>`, 'Quitar')) return;
     call('deleteBook', { id: d.id }); delete db.books[d.id]; for (const k in db.marks) if (db.marks[k].book === d.id) delete db.marks[k];
     render(true); toast('Libro quitado'); },
   set: d => { set({ [d.k]: d.v }); settingChanged(d.k); },
@@ -586,7 +587,7 @@ const ACT = {
   delmark: d => { delMark(d.id); if (R && layers.length) { pop(); tocSheet('marks'); } },
   search: searchSheet, lock: () => lockPage(true), unlock: () => { lockPage(false); toast('Página desbloqueada'); }, locked: () => toast('Toca el candado para desbloquear'),
   hit: d => { const h = R.find.hits[d.k], from = R.view.pos(); popAll(); chrome(false); R.ret = from; $('.return', R.root).hidden = false; clearTimeout(R.retT); const r = R; r.retT = setTimeout(() => { $('.return', r.root).hidden = true; }, 9000); R.view.reveal(h); },
-  closebook: closeBook, mark: toggleMark, toc: () => tocSheet(), toctab: d => { pop(); tocSheet(d.k); },
+  full: () => call('full'), closebook: closeBook, mark: toggleMark, toc: () => tocSheet(), toctab: d => { pop(); tocSheet(d.k); },
   gotoc: d => { popAll(); chrome(false); R.view.goto(R.view.toc[d.k]); },
   return: () => { $('.return', R.root).hidden = true; if (R.ret) R.view.goto(R.ret); },
   night: () => { set({ reader: readerColors().dark ? 'light' : (S.black ? 'black' : 'dark') }); settingChanged('reader'); },
@@ -606,7 +607,7 @@ document.addEventListener('click', e => {
   document.addEventListener('touchstart', e => { const c = e.target.closest('[data-hold]'); stop(); held = 0; // un toque nuevo no hereda la pulsación larga anterior
     if (c && e.touches.length === 1) t = setTimeout(() => { held = performance.now(); detail(c.dataset.id); }, 480); }, { passive: true });
   document.addEventListener('touchmove', stop, { passive: true }); document.addEventListener('touchend', () => { stop(); if (held) held = performance.now(); }); document.addEventListener('touchcancel', stop);
-  document.addEventListener('contextmenu', e => { if (!/^(INPUT|TEXTAREA)$/.test(e.target.tagName) && !(e.target.closest && e.target.closest('.textLayer'))) e.preventDefault(); });
+  document.addEventListener('contextmenu', e => { const c = PC && e.target.closest('[data-hold]'); if (c) detail(c.dataset.id); if (!/^(INPUT|TEXTAREA)$/.test(e.target.tagName) && !(e.target.closest && e.target.closest('.textLayer'))) e.preventDefault(); });
 }
 document.addEventListener('input', e => {
   if (e.target.id === 'fq') { clearTimeout(findT); const q = e.target.value; findT = setTimeout(() => runSearch(q), 300); return; }
@@ -617,7 +618,16 @@ document.addEventListener('input', e => {
   }
 });
 document.addEventListener('change', e => { if (R && e.target.type === 'range') { R.sliding = false; R.view.seek(e.target.value / 1000); } });
+function pcKey(e) { // teclas de ventana; las del navegador (recargar, imprimir) no aplican en una app
+  const k = e.key.toLowerCase(), ctrl = e.ctrlKey || e.metaKey;
+  if (k === 'f11') call('full');
+  else if (k === 'escape') { if (layers.length || !call('full', { off: true })) window.onBack(); }
+  else if (ctrl && k === 'f') { if (!layers.length) { if (R) { if (R.opened) searchSheet(); } else if (tab === 'library' && books().length) ACT.find(); } }
+  else if (!(k === 'f5' || k === 'f3' || k === 'f7' || (ctrl && /^[rpgju]$/.test(k)))) return false;
+  e.preventDefault(); return true;
+}
 function onKey(e) {
+  if (PC && pcKey(e)) return;
   if (!R || !R.opened || R.locked || layers.length) return;
   const d = { ArrowRight: 1, PageDown: 1, ' ': 1, ArrowLeft: -1, PageUp: -1 }[e.key];
   if (d && e.target.tagName !== 'INPUT') { e.preventDefault(); R.view.turn(d); }
@@ -694,6 +704,7 @@ window.onBack = () => {
 
 // ---------------------------------------------------------------- arranque
 document.body.innerHTML = `<main id="main"></main><button id="fab" data-act="add" hidden>${icon('add')}Agregar</button><nav id="nav"></nav><div id="busy" hidden><div class="cookie spin"></div><span></span></div><div id="toast" role="status"></div>`;
+document.body.classList.toggle('pc', PC);
 db = call('state'); S = Object.assign({}, DEFAULTS, db.settings); stats = new Stats(db); setInterval(tick, 5000);
 env = Object.assign(env, call('ready'));
 if (!(S.launches >= 2)) set({ launches: (S.launches || 0) + 1 });

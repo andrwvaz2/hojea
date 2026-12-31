@@ -25,7 +25,7 @@
 
   <p>
     <a href="https://github.com/andrwvaz2/hojea/releases/latest"><img src="https://img.shields.io/github/v/release/andrwvaz2/hojea?label=versi%C3%B3n&color=3A4BA6&style=flat-square" alt="Última versión"></a>
-    <a href="https://github.com/andrwvaz2/hojea/releases"><img src="https://img.shields.io/github/downloads/andrwvaz2/hojea/total?label=descargas&color=2A3880&style=flat-square" alt="Descargas"></a>
+    <a href="https://github.com/andrwvaz2/hojea/releases"><img src="https://img.shields.io/github/downloads/andrwvaz2/hojea/total?label=descargas&color=2A3880&style=flat-square&cacheSeconds=3600" alt="Descargas"></a>
     <a href="https://github.com/andrwvaz2/hojea/actions/workflows/pruebas.yml"><img src="https://github.com/andrwvaz2/hojea/actions/workflows/pruebas.yml/badge.svg" alt="Pruebas"></a>
     <img src="https://img.shields.io/badge/Android-8.0%2B-3A4BA6?style=flat-square" alt="Android 8.0 o posterior">
     <a href="LICENSE"><img src="https://img.shields.io/github/license/andrwvaz2/hojea?label=licencia&color=4F5D75&style=flat-square" alt="Licencia GPL-3.0"></a>

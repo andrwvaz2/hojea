@@ -10,13 +10,16 @@
 
   <p>
     <strong>Lee en calma. Sin que nadie te mire.</strong><br>
-    Lector de EPUB, PDF, MOBI, AZW3, FB2, TXT y CBZ para Android.<br>
+    Lector de EPUB, PDF, MOBI, AZW3, FB2, TXT y CBZ para Android. También para Windows, Linux y Mac.<br>
     Gratis, de código abierto, sin anuncios, sin cuentas y sin permiso de internet.
   </p>
 
   <p>
     <a href="https://github.com/andrwvaz2/hojea/releases/latest">
       <img src="https://img.shields.io/badge/Descargar_APK-GitHub_Releases-3A4BA6?style=for-the-badge&logo=android&logoColor=white" alt="Descargar APK">
+    </a>
+    <a href="https://github.com/andrwvaz2/hojea/releases/tag/escritorio-v1.0.0">
+      <img src="https://img.shields.io/badge/Para_computadora-Windows_%C2%B7_Linux_%C2%B7_Mac-3A4BA6?style=for-the-badge" alt="Descargar para Windows, Linux y Mac">
     </a>
     <a href="https://andrwvaz2.github.io/hojea/">
       <img src="https://img.shields.io/badge/Sitio_web-Ver_p%C3%A1gina-2A3880?style=for-the-badge" alt="Sitio web">
@@ -35,6 +38,7 @@
     <a href="#capturas">Capturas</a> ·
     <a href="#qué-hace">Funciones</a> ·
     <a href="#formatos">Formatos</a> ·
+    <a href="#para-computadora">Para computadora</a> ·
     <a href="#privacidad">Privacidad</a> ·
     <a href="#compilar-ubuntu-2404">Compilar</a>
   </p>
@@ -124,6 +128,24 @@
 | **FB2** | Se convierte a EPUB al importarlo, conservando estructura, imágenes, poemas, epígrafes y notas al pie. |
 | **TXT** | Se convierte a EPUB reconstruyendo párrafos y detectando capítulos e idioma. |
 | **CBZ** | Visor de cómics (JPEG, PNG, WebP, GIF, BMP, AVIF) con zoom y lectura de `ComicInfo.xml`. |
+
+---
+
+## Para computadora
+
+Hojea también funciona en Windows, Linux y Mac, con la misma interfaz y el mismo diccionario sin conexión. Abre EPUB, MOBI, AZW3 y TXT.
+
+<p align="center">
+  <img src="hojea-desktop/capturas/biblioteca.png" alt="Biblioteca de Hojea en la computadora" width="80%">
+</p>
+
+| Sistema | Descarga |
+|---|---|
+| **Windows 10 y 11** | [Instalador `.exe`](https://github.com/andrwvaz2/hojea/releases/download/escritorio-v1.0.0/Hojea_1.0.0_x64-setup.exe) · [`.msi`](https://github.com/andrwvaz2/hojea/releases/download/escritorio-v1.0.0/Hojea_1.0.0_x64_es-ES.msi) |
+| **Linux** | [`.deb`](https://github.com/andrwvaz2/hojea/releases/download/escritorio-v1.0.0/Hojea_1.0.0_amd64.deb) (Ubuntu, Debian) · [`.AppImage`](https://github.com/andrwvaz2/hojea/releases/download/escritorio-v1.0.0/Hojea_1.0.0_amd64.AppImage) (otras distribuciones) |
+| **Mac** (Apple Silicon e Intel) | [`.dmg`](https://github.com/andrwvaz2/hojea/releases/download/escritorio-v1.0.0/Hojea_1.0.0_universal.dmg) |
+
+Windows y Mac muestran una advertencia la primera vez, porque los instaladores no llevan una firma de pago. En la [guía de instalación](hojea-desktop/README.md#instalar) está cómo abrirlos en cada sistema.
 
 ---
 

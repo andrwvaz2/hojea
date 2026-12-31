@@ -69,7 +69,7 @@
 
 ## Instalar
 
-Descarga el archivo de tu sistema en [Releases](https://github.com/andrwvaz2/hojea/releases), en la versión llamada **Hojea para computadora**.
+Descarga el archivo de tu sistema en [Hojea para computadora 1.0.0](https://github.com/andrwvaz2/hojea/releases/tag/escritorio-v1.0.0).
 
 > [!NOTE]
 > Los instaladores no llevan una firma de pago, así que Windows y macOS muestran una advertencia la primera vez. No significa que hayan encontrado algo malo, solo que no conocen a quien lo publica. Descárgalos únicamente de esta página; si quieres comprobar que el archivo es el original, compara su SHA-256 con el de `SHA256SUMS.txt`.

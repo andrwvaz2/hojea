@@ -186,6 +186,7 @@ La voz se prueba con un motor simulado que emite los mismos eventos que `Speech.
 - `web/src/` — interfaz (`main.js`, `style.css`, `theme.js`, `stats.js`) y motores de lectura (`epub.js`, `pdf.js`, `comic.js`).
 - `web/src/convert.js` — convierte MOBI, AZW3, FB2 y TXT a EPUB al importarlos.
 - `web/src/dict.js`, `web/dict.py` — diccionarios sin conexión (`web/wikcionario.py` actualiza las definiciones en español).
+- [`hojea-desktop/`](hojea-desktop/README.md) — Hojea para Windows, Linux y Mac, con la misma interfaz de `web/`.
 - `docs/` — sitio web publicado en [andrwvaz2.github.io/hojea](https://andrwvaz2.github.io/hojea/).
 - `marca/` — logotipo, símbolo, ícono, imagen para redes y guía de uso.
 - `test/` — pruebas en Chromium contra el mismo `Core.kt` y la misma interfaz que van en el APK, más pruebas en emulador.

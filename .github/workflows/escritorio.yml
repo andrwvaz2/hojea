@@ -1,0 +1,78 @@
+name: Escritorio
+# Compila Hojea Desktop. Con una etiqueta escritorio-v* deja además un release en BORRADOR; publicarlo es siempre a mano.
+on:
+  push: { tags: ["escritorio-v*"] }
+  pull_request: { paths: ["hojea-desktop/**", "web/**", ".github/workflows/escritorio.yml"] }
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: "escritorio-${{ github.ref }}", cancel-in-progress: true }
+
+env:
+  TAURI: npx --yes @tauri-apps/cli@2.13.1
+
+jobs:
+  # Los diccionarios salen de paquetes de Ubuntu: se arman una vez y los tres sistemas usan el mismo resultado.
+  interfaz:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends dict-freedict-spa-eng dict-freedict-eng-spa mythes-es hunspell-es wordnet-base
+      - run: npm ci --prefix web && hojea-desktop/interfaz.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: interfaz, path: hojea-desktop/www, retention-days: 1 }
+
+  compilar:
+    needs: interfaz
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Ubuntu 22.04: el AppImage y el .deb funcionan en esa versión y en las posteriores
+          - { nombre: linux, os: ubuntu-22.04, args: "--bundles deb,appimage" }
+          - { nombre: windows, os: windows-latest, args: "--bundles msi,nsis" }
+          - { nombre: mac, os: macos-latest, args: "--bundles dmg --target universal-apple-darwin" }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults: { run: { shell: bash, working-directory: hojea-desktop } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: interfaz, path: hojea-desktop/www }
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev patchelf xdg-utils xvfb dbus-x11
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - if: runner.os == 'macOS'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: hojea-desktop/src-tauri }
+      - run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+      # La prueba usa la ventana de verdad: WebKitGTK, WebView2 y WKWebView se comportan distinto.
+      - run: prueba/correr.sh
+        timeout-minutes: 15
+      - run: $TAURI build ${{ matrix.args }}
+        env: { APPIMAGE_EXTRACT_AND_RUN: 1 }
+      - run: |
+          mkdir salida
+          find src-tauri/target -path '*/release/bundle/*' -name 'Hojea_*' \( -name '*.deb' -o -name '*.AppImage' -o -name '*.msi' -o -name '*-setup.exe' -o -name '*.dmg' \) -exec cp {} salida/ \;
+          ls -l salida
+      - uses: actions/upload-artifact@v4
+        with: { name: "hojea-${{ matrix.nombre }}", path: hojea-desktop/salida, if-no-files-found: error }
+
+  borrador:
+    if: startsWith(github.ref, 'refs/tags/escritorio-v')
+    needs: compilar
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: hojea-*, merge-multiple: true, path: salida }
+      - run: |
+          (cd salida && sha256sum -- * > SHA256SUMS.txt)
+          gh release create "$GITHUB_REF_NAME" salida/* --draft --verify-tag --title "Hojea para computadora ${GITHUB_REF_NAME#escritorio-v}" \
+            --notes "Instaladores para Windows, Linux y Mac. Cómo instalar y abrir: https://github.com/$GITHUB_REPOSITORY/tree/main/hojea-desktop#instalar"
+        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }

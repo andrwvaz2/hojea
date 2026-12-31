@@ -1,0 +1,27 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Hojea",
+  "version": "1.0.0",
+  "identifier": "io.github.andrwvaz2.hojea",
+  "build": { "frontendDist": "../www" },
+  "app": { "windows": [], "security": { "csp": null } },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "publisher": "Mostaza",
+    "homepage": "https://andrwvaz2.github.io/hojea/",
+    "copyright": "GPL-3.0",
+    "license": "GPL-3.0-only",
+    "category": "Education",
+    "shortDescription": "Lector de libros sin conexión",
+    "longDescription": "Lee tus libros EPUB, MOBI y TXT en calma: gratis, sin anuncios, sin cuentas y sin conexión.",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "resources": { "../../LICENSE": "licencias/GPL-3.0.txt", "../www/licenses/": "licencias/", "../www/dict/licencias/": "licencias/diccionarios/" },
+    "fileAssociations": [
+      { "ext": ["epub"], "name": "Libro EPUB", "mimeType": "application/epub+zip", "role": "Viewer" },
+      { "ext": ["mobi", "azw3"], "name": "Libro MOBI", "mimeType": "application/x-mobipocket-ebook", "role": "Viewer" }
+    ],
+    "macOS": { "minimumSystemVersion": "11.0", "signingIdentity": "-" },
+    "windows": { "wix": { "language": "es-ES" }, "nsis": { "languages": ["Spanish"] } }
+  }
+}

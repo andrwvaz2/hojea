@@ -58,6 +58,9 @@ import web_ from '@material-symbols/svg-400/rounded/public.svg';
 import notes_ from '@material-symbols/svg-400/rounded/sticky_note_2-fill.svg';
 import notesO_ from '@material-symbols/svg-400/rounded/sticky_note_2.svg';
 import clock_ from '@material-symbols/svg-400/rounded/schedule.svg';
-const I = { headphones: headphones_, play: play_, pause: pause_, next: next_, prev: prev_, timer: timer_, voice: voice_, copy: copy_, share: share_, dict: dict_, note: note_, stats: stats_, statsO: statsO_, fire: fire_, web: web_, notes: notes_, notesO: notesO_, clock: clock_, library, libraryO, bookmark, bookmarkO, bookmarks, bookmarksO, settings, settingsO, add, search, sort, grid, list, back, toc,
+import full from '@material-symbols/svg-400/rounded/fullscreen.svg';
+import save from '@material-symbols/svg-400/rounded/download.svg';
+import more from '@material-symbols/svg-400/rounded/more_vert.svg';
+const I = { full, save, more, headphones: headphones_, play: play_, pause: pause_, next: next_, prev: prev_, timer: timer_, voice: voice_, copy: copy_, share: share_, dict: dict_, note: note_, stats: stats_, statsO: statsO_, fire: fire_, web: web_, notes: notes_, notesO: notesO_, clock: clock_, library, libraryO, bookmark, bookmarkO, bookmarks, bookmarksO, settings, settingsO, add, search, sort, grid, list, back, toc,
   moon, sun, text, close, del, edit, image, check, done, restart, file, folder, coffee, book, palette, contrast, auto, shield, open, minus, undo, zoomin, zoomout, justify, awake, lock, lockOpen };
 export const icon = n => I[n].replace('<svg ', '<svg class="i" aria-hidden="true" ').replace(/ (width|height)="\d+"/g, '');

@@ -1,160 +1,405 @@
 <!DOCTYPE html>
 <html lang="es-MX">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Hojea: lee en calma</title>
-<meta name="description" content="Lector de EPUB, PDF y más para Android. Gratis, sin anuncios, sin cuentas y sin permiso de internet.">
-<meta property="og:title" content="Hojea: lee en calma">
-<meta property="og:description" content="Lector de libros para Android, sin anuncios y sin permiso de internet.">
-<meta property="og:image" content="https://andrwvaz2.github.io/hojea/img/redes-1280x640.png">
-<link rel="icon" href="img/icono.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css">
-<script>document.documentElement.classList.add('js')</script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hojea — Lector de libros sin conexión para Android</title>
+  <meta name="description" content="Lee tus libros. Sin anuncios, sin cuentas, sin internet.">
+  <style>
+    :root {
+      --paper: #faf5ea;
+      --ink: #2b2118;
+      --accent: #d97706;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background-color: var(--paper);
+      color: var(--ink);
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--paper);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 1.125rem;
+      line-height: 1.6;
+    }
+
+    .page {
+      width: 100%;
+      max-width: 44rem;
+      margin: 0 auto;
+      padding: 2.5rem 1.25rem 3.5rem;
+    }
+
+    h1, h2, h3 {
+      font-family: Georgia, "Times New Roman", Times, serif;
+      font-weight: 700;
+      line-height: 1.15;
+      margin: 0;
+      color: var(--ink);
+    }
+
+    p {
+      margin: 0;
+    }
+
+    a {
+      color: var(--ink);
+    }
+
+    /* Hero */
+    .hero {
+      padding-bottom: 2.75rem;
+      border-bottom: 2px dashed var(--ink);
+    }
+
+    .hero h1 {
+      font-size: clamp(2.75rem, 9vw, 4.25rem);
+      letter-spacing: -0.02em;
+      display: inline-block;
+      border-bottom: 4px dashed var(--accent);
+      padding-bottom: 0.2rem;
+    }
+
+    .tagline {
+      margin-top: 1.25rem;
+      font-size: clamp(1.25rem, 3.8vw, 1.55rem);
+      line-height: 1.4;
+      max-width: 28ch;
+    }
+
+    .actions {
+      margin-top: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 0.95rem 1.4rem;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 1.05rem;
+      font-weight: 700;
+      text-decoration: none;
+      text-align: center;
+      color: var(--ink);
+      border: 2.5px solid var(--ink);
+      border-radius: 12px 9px 14px 10px / 10px 13px 9px 12px;
+      box-shadow: 4px 4px 0 var(--ink);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    .btn:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 5px 5px 0 var(--ink);
+    }
+
+    .btn:active {
+      transform: translate(3px, 3px);
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+
+    .btn:focus-visible,
+    a:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+    }
+
+    .btn-secondary {
+      background-color: var(--paper);
+    }
+
+    .counter {
+      margin-top: 1.15rem;
+      font-size: 0.98rem;
+      font-weight: 600;
+      display: inline-block;
+      padding: 0.25rem 0.65rem;
+      border: 2px solid var(--ink);
+      border-radius: 8px 11px 9px 10px;
+      background-color: var(--paper);
+    }
+
+    .counter[hidden] {
+      display: none;
+    }
+
+    /* Screenshots */
+    .screenshots {
+      padding: 3rem 0;
+      border-bottom: 2px dashed var(--ink);
+    }
+
+    .section-title {
+      font-size: 1.55rem;
+      margin-bottom: 2rem;
+    }
+
+    .shots-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2.5rem;
+    }
+
+    .shot-card {
+      position: relative;
+      margin: 0 auto;
+      width: 100%;
+      max-width: 19rem;
+      padding: 1.25rem 0.85rem 0.95rem;
+      background-color: var(--paper);
+      border: 2.5px solid var(--ink);
+      border-radius: 14px 10px 16px 11px / 11px 15px 10px 14px;
+      box-shadow: 5px 5px 0 var(--ink);
+    }
+
+    .shot-card::before {
+      content: "";
+      position: absolute;
+      top: -11px;
+      left: 50%;
+      width: 4.75rem;
+      height: 1.25rem;
+      transform: translateX(-50%) rotate(-2deg);
+      background-color: var(--paper);
+      border: 2px solid var(--ink);
+      border-radius: 3px 5px 4px 3px;
+    }
+
+    .shot-card:nth-child(1) {
+      transform: rotate(-1.2deg);
+    }
+
+    .shot-card:nth-child(2) {
+      transform: rotate(1.1deg);
+    }
+
+    .shot-card:nth-child(2)::before {
+      transform: translateX(-50%) rotate(2.5deg);
+      background-color: var(--accent);
+    }
+
+    .shot-card:nth-child(3) {
+      transform: rotate(-0.8deg);
+    }
+
+    .shot-card img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border: 2px solid var(--ink);
+      border-radius: 6px;
+    }
+
+    .shot-card figcaption {
+      margin-top: 0.8rem;
+      font-family: Georgia, "Times New Roman", Times, serif;
+      font-size: 1.05rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    /* Three blocks */
+    .features {
+      padding: 3rem 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      border-bottom: 2px dashed var(--ink);
+    }
+
+    .feature-box {
+      padding: 1.35rem 1.4rem;
+      border: 2.5px solid var(--ink);
+      border-radius: 13px 9px 15px 11px / 10px 14px 9px 12px;
+      box-shadow: 4px 4px 0 var(--ink);
+      background-color: var(--paper);
+    }
+
+    .feature-box h2 {
+      font-size: 1.35rem;
+      display: inline-block;
+      border-bottom: 2.5px dashed var(--accent);
+      padding-bottom: 0.12rem;
+      margin-bottom: 0.6rem;
+    }
+
+    /* Ko-fi */
+    .support {
+      margin-top: 3rem;
+      padding: 1.5rem 1.4rem;
+      border: 2.5px solid var(--ink);
+      border-radius: 11px 15px 10px 14px / 13px 10px 14px 11px;
+      box-shadow: 4px 4px 0 var(--accent);
+    }
+
+    .support p {
+      font-size: 1.125rem;
+    }
+
+    .support-goal {
+      margin-top: 0.45rem;
+      font-size: 0.98rem;
+    }
+
+    .support-link {
+      display: inline-block;
+      margin-top: 1rem;
+      padding: 0.6rem 1.1rem;
+      font-weight: 700;
+      text-decoration: none;
+      background-color: var(--accent);
+      border: 2.5px solid var(--ink);
+      border-radius: 10px 8px 12px 9px;
+      box-shadow: 3px 3px 0 var(--ink);
+    }
+
+    .support-link:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 2px dashed var(--ink);
+      font-size: 0.98rem;
+    }
+
+    footer a {
+      font-weight: 700;
+      text-decoration: none;
+      border-bottom: 2px dashed var(--accent);
+      padding-bottom: 1px;
+    }
+
+    @media (min-width: 600px) {
+      .page {
+        padding: 4rem 2rem 4.5rem;
+      }
+
+      .actions {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+
+      .btn {
+        width: auto;
+      }
+    }
+  </style>
 </head>
 <body>
-<div class="sky" aria-hidden="true"><i></i><i></i><i></i></div>
-<div class="progress" aria-hidden="true"></div>
+  <main class="page">
+    <header class="hero">
+      <h1>Hojea</h1>
+      <p class="tagline">Lee tus libros. Sin anuncios, sin cuentas, sin internet.</p>
 
-<header class="bar">
-  <a class="brand" href="#"><img src="img/simbolo.svg" alt="" width="34" height="34"><span>Hojea</span></a>
-  <nav>
-    <a href="#capturas">Capturas</a>
-    <a href="#privacidad">Privacidad</a>
-    <a href="https://github.com/andrwvaz2/hojea">GitHub</a>
-  </nav>
-</header>
-
-<main>
-  <section class="hero">
-    <div class="intro">
-      <h1><span>Lee en calma.</span> <em>Sin que nadie te mire.</em></h1>
-      <p>Hojea abre tus libros en Android: EPUB, PDF, MOBI, AZW3, FB2, TXT y cómics CBZ. Sin anuncios, sin cuentas y sin permiso de internet.</p>
       <div class="actions">
-        <a class="btn" href="https://github.com/andrwvaz2/hojea/releases/download/v1.2.0/Hojea-1.2.0.apk">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
-          Descargar APK
-        </a>
-        <a class="btn quiet" href="#capturas">Ver la app</a>
+        <a class="btn btn-primary" href="https://github.com/andrwvaz2/hojea/releases/download/v1.2.0/Hojea-1.2.0.apk">Descargar para Android</a>
+        <a class="btn btn-secondary" href="https://github.com/andrwvaz2/hojea/releases/tag/escritorio-v1.0.0">Versión para computadora</a>
       </div>
-      <small>Gratis y de código abierto · Android 8 o posterior · desde GitHub</small>
-    </div>
-    <div class="stack">
-      <figure class="phone back"><img src="img/lectura.webp" alt="" width="640" height="1330"></figure>
-      <figure class="phone front"><img src="img/biblioteca.webp" alt="Biblioteca de Hojea con el libro que estás leyendo y sus portadas" width="640" height="1330"></figure>
-    </div>
-  </section>
 
-  <section class="demo reveal" aria-labelledby="t-demo">
-    <h2 id="t-demo">La página, a tu gusto</h2>
-    <p>Elige el color del papel y la letra que menos te canse.</p>
-    <div class="paper" data-theme="sepia" data-font="serif">
-      <p>La hora de la cita era siempre las cinco. Julio veía llegar á su amada á la luz de los reverberos, encendidos recientemente, con el busto envuelto en pieles y llevándose el manguito al rostro lo mismo que un antifaz.</p>
-      <cite>Vicente Blasco Ibáñez, <i>Los cuatro jinetes del Apocalipsis</i></cite>
-    </div>
-    <div class="pills" role="group" aria-label="Color de la página">
-      <button data-set="theme" data-v="claro" aria-pressed="false">Claro</button>
-      <button data-set="theme" data-v="sepia" aria-pressed="true">Sepia</button>
-      <button data-set="theme" data-v="noche" aria-pressed="false">Noche</button>
-      <button data-set="theme" data-v="negro" aria-pressed="false">Negro</button>
-    </div>
-    <div class="pills" role="group" aria-label="Tipografía">
-      <button data-set="font" data-v="serif" aria-pressed="true">Literata</button>
-      <button data-set="font" data-v="sans" aria-pressed="false">Sans</button>
-    </div>
-  </section>
+      <p id="download-counter" class="counter" hidden></p>
+    </header>
 
-  <section id="capturas" aria-labelledby="t-shots">
-    <h2 id="t-shots" class="reveal">Así se ve</h2>
+    <section class="screenshots" aria-label="Capturas de pantalla">
+      <div class="shots-list">
+        <figure class="shot-card">
+          <img src="docs/img/biblioteca.webp" alt="Pantalla de tu biblioteca en Hojea" width="640" height="1330" loading="lazy">
+          <figcaption>Tu biblioteca</figcaption>
+        </figure>
 
-    <div class="row flip reveal">
-      <div>
-        <h3>Comparte lo que lees</h3>
-        <p>Crea una imagen con la portada de tu libro y tu avance, o con una frase que hayas subrayado. Se hace en tu teléfono y la envías a la app que quieras.</p>
+        <figure class="shot-card">
+          <img src="docs/img/diccionario.webp" alt="Diccionario integrado al tocar una palabra" width="640" height="1330" loading="lazy">
+          <figcaption>Diccionario tocando la palabra</figcaption>
+        </figure>
+
+        <figure class="shot-card">
+          <img src="docs/img/compartir.webp" alt="Opción para compartir un fragmento de lectura" width="640" height="1330" loading="lazy">
+          <figcaption>Comparte tu lectura</figcaption>
+        </figure>
       </div>
-      <figure class="phone"><img loading="lazy" src="img/compartir.webp" alt="Compartir mi lectura: vistas previas de las tarjetas Portada y Cita" width="640" height="1330"></figure>
-    </div>
+    </section>
 
-    <div class="row reveal">
-      <div>
-        <h3>Una palabra, sin salir del libro</h3>
-        <p>Mantén presionada una palabra para ver definiciones en español e inglés, sinónimos y traducción. Los diccionarios van dentro de la app.</p>
-      </div>
-      <figure class="phone"><img loading="lazy" src="img/diccionario.webp" alt="Definición en español y sinónimos de la palabra cacharros sobre la página" width="640" height="1330"></figure>
-    </div>
+    <section class="features" aria-label="Características">
+      <article class="feature-box">
+        <h2>Qué lee</h2>
+        <p>EPUB, MOBI y TXT, tus archivos, sin subirlos a ningún servidor.</p>
+      </article>
 
-    <div class="row flip reveal">
-      <div>
-        <h3>Encuentra cualquier frase</h3>
-        <p>Busca dentro del libro, escribas con o sin acentos y mayúsculas. Toca un resultado para ir ahí y vuelve a donde estabas. En EPUB y en PDF con texto.</p>
-      </div>
-      <figure class="phone"><img loading="lazy" src="img/buscar.webp" alt="Resultados de buscar una palabra dentro del libro, con la coincidencia resaltada" width="640" height="1330"></figure>
-    </div>
+      <article class="feature-box">
+        <h2>Qué hace</h2>
+        <p>Resaltados, notas y diccionario con sinónimos tocando cualquier palabra.</p>
+      </article>
 
-    <div class="row reveal">
-      <div>
-        <h3>Bloquea la página</h3>
-        <p>Un toque en el candado y la página ya no se mueve aunque rocen la pantalla tus dedos.</p>
-      </div>
-      <figure class="phone"><img loading="lazy" src="img/bloqueo.webp" alt="Página bloqueada, con el botón del candado abajo a la derecha" width="640" height="1330"></figure>
-    </div>
+      <article class="feature-box">
+        <h2>Qué no hace</h2>
+        <p>No te rastrea. La app ni siquiera tiene permiso de internet, y eso se puede verificar en el código.</p>
+      </article>
+    </section>
 
-    <div class="row flip reveal">
-      <div>
-        <h3>Subraya y anota</h3>
-        <p>Cuatro colores, notas y marcadores en una sola pestaña. Puedes compartir las notas de un libro en Markdown, agrupadas por capítulo.</p>
-      </div>
-      <figure class="card"><img loading="lazy" src="img/nota.webp" alt="Cuadro para escribir una nota sobre la palabra nimbo" width="640" height="615"></figure>
-    </div>
+    <section class="support" aria-label="Apoyo al proyecto">
+      <p>Hojea es gratis. Si te sirve, apóyalo en Ko-fi.</p>
+      <p class="support-goal">Meta: dominio y ficha de Play Store.</p>
+      <a class="support-link" href="https://ko-fi.com/andrwv" rel="noopener noreferrer">Apoyar en Ko-fi</a>
+    </section>
 
-    <div class="row reveal">
-      <div>
-        <h3>Tu ritmo, sin presión</h3>
-        <p>Meta diaria, racha y gráficas de 7 días, 30 días o 12 meses. Solo cuenta mientras lees o escuchas.</p>
-      </div>
-      <figure class="phone"><img loading="lazy" src="img/lectura.webp" alt="Estadísticas de lectura con meta diaria y gráfica semanal" width="640" height="1330"></figure>
-    </div>
+    <footer>
+      <p><a href="https://github.com/andrwvaz2/hojea" rel="noopener noreferrer">Código abierto GPL-3.0</a> · El corazón no vende y no paga rentas.</p>
+    </footer>
+  </main>
 
-    <div class="row flip reveal">
-      <div>
-        <h3>Ajústala a ti</h3>
-        <p>Tema claro, oscuro o negro puro, los colores de tu fondo de pantalla (Android 12 o posterior) o seis paletas propias.</p>
-      </div>
-      <figure class="phone"><img loading="lazy" src="img/ajustes.webp" alt="Ajustes de apariencia con paletas de color y colores de página" width="640" height="1335"></figure>
-    </div>
+  <script>
+    (function () {
+      var el = document.getElementById("download-counter");
+      if (!el || typeof fetch !== "function") return;
 
-    <figure class="phone wide reveal">
-      <img loading="lazy" src="img/horizontal.webp" alt="Lectura en horizontal con fondo negro" width="1400" height="640">
-      <figcaption>Gira el teléfono y sigue leyendo.</figcaption>
-    </figure>
-  </section>
-
-  <section class="cards" aria-label="Más funciones">
-    <article class="reveal"><h3>En voz alta</h3><p>Usa solo voces descargadas en tu teléfono. Sigue con la pantalla apagada y responde a los botones de tus audífonos.</p></article>
-    <article class="reveal"><h3>Tu biblioteca</h3><p>Importa archivos o carpetas completas, busca por título o autor y filtra por avance.</p></article>
-    <article class="reveal"><h3>Siete formatos</h3><p>EPUB, PDF, MOBI, AZW3, FB2, TXT y CBZ. MOBI y AZW3 solo sin DRM.</p></article>
-  </section>
-
-  <section id="privacidad" class="privacy reveal">
-    <h2>Lo que lees es cosa tuya</h2>
-    <p>Hojea no pide permiso de internet ni acceso general a tu almacenamiento. Tus libros, notas y estadísticas solo existen en tu teléfono; si desinstalas la app, se borran.</p>
-    <a href="https://github.com/andrwvaz2/hojea/blob/main/android/AndroidManifest.xml">Compruébalo en el código</a>
-  </section>
-
-  <section class="final reveal">
-    <img class="leaf" src="img/icono.svg" alt="" width="96" height="96">
-    <h2>Abre un libro</h2>
-    <a class="btn" href="https://github.com/andrwvaz2/hojea/releases/download/v1.2.0/Hojea-1.2.0.apk">Descargar APK</a>
-    <p>Android te pedirá permitir la instalación desde tu navegador.</p>
-    <a class="kofi" href="https://ko-fi.com/andrwv"><img loading="lazy" src="img/kofi.gif" alt="Apóyame en Ko-fi" width="750" height="200"></a>
-  </section>
-</main>
-
-<footer>
-  <span>Hojea · <a href="https://github.com/andrwvaz2/hojea/blob/main/LICENSE">GPL-3.0</a></span>
-  <span><a href="https://github.com/andrwvaz2/hojea">Código</a> · <a href="https://ko-fi.com/andrwv">Invítame un café</a></span>
-</footer>
-
-<script src="app.js"></script>
+      fetch("https://api.github.com/repos/andrwvaz2/hojea/releases", {
+        headers: { "Accept": "application/vnd.github+json" }
+      })
+        .then(function (res) {
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          return res.json();
+        })
+        .then(function (releases) {
+          if (!Array.isArray(releases)) return;
+          var total = 0;
+          for (var i = 0; i < releases.length; i++) {
+            var assets = releases[i] && releases[i].assets;
+            if (!Array.isArray(assets)) continue;
+            for (var j = 0; j < assets.length; j++) {
+              var count = assets[j] && assets[j].download_count;
+              if (typeof count === "number") total += count;
+            }
+          }
+          if (total > 0) {
+            el.textContent = "Más de " + total.toLocaleString("es-MX") + " descargas";
+            el.hidden = false;
+          }
+        })
+        .catch(function () {
+          el.hidden = true;
+        });
+    })();
+  </script>
 </body>
 </html>

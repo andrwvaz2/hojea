@@ -108,3 +108,6 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;paddin
   *,*::before,*::after{animation:none!important;transition:none!important}
   .js .reveal{opacity:1;transform:none}
 }
+
+.btn-pc{background:var(--ink,#2b2118);color:var(--paper,#f7f0e3)}
+.btn-pc:hover{box-shadow:0 12px 28px -10px rgba(0,0,0,.55)}

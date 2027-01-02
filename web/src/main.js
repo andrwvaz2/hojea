@@ -14,7 +14,8 @@ import { Stats, chart, dur } from './stats.js';
 const $ = (s, r = document) => r.querySelector(s);
 const KOFI = 'https://ko-fi.com/andrwv';
 const DEFAULTS = { mode: 'auto', black: false, palette: 'system', reader: 'auto', font: 'literata', size: 19, lh: 1.6, margin: 24,
-  justify: true, view: 'grid', sort: 'recent', awake: true, goal: 20, rate: 1, voices: {}, hl: 'y' };
+  justify: true, view: 'grid', sort: 'recent', awake: true, goal: 20, rate: 1, voices: {}, hl: 'y', warmth: 0, rest: false };
+const REST_SECS = 1200; // 20 minutos de lectura continua (regla 20-20-20)
 const HL = { y: ['#f2c230', 'Amarillo'], g: ['#5fbf78', 'Verde'], b: ['#5ea7ee', 'Azul'], r: ['#ee7fa8', 'Rosa'] };
 const ERR = { drm: 'Este libro tiene protección DRM de la tienda donde se compró. Hojea solo abre libros sin DRM.', error: 'El archivo está dañado o usa un formato que Hojea no entiende.' };
 const SEEDS = [['#4a5c92', 'Tinta'], ['#2e7d5b', 'Jade'], ['#a8482b', 'Barro'], ['#8a6d00', 'Maíz'], ['#8e4a86', 'Bugambilia'], ['#1f7a8c', 'Cenote']];
@@ -49,7 +50,7 @@ function bars() {
   call('bars', { dark: rd ? rd.dark : isDark(), hidden: !!(R && !R.chrome), awake: !!(R && S.awake), own: !!(R && !layers.length) });
 }
 function placeToast() { // en el lector depende de qué hay abajo: menú, controles de voz o nada
-  const t = $('#toast'); if (t) t.style.bottom = R ? `calc(var(--sab) + ${R.chrome ? 176 : R.root.classList.contains('floating') ? 104 : 56}px)` : '';
+  const t = $('#toast'); if (t) t.style.bottom = R ? `calc(var(--sab) + ${R.chrome ? (reflow(db.books[R.id]) ? 242 : 176) : R.root.classList.contains('floating') ? 104 : 56}px)` : '';
 }
 let backOn = false;
 function syncBack() { // lo mismo que atiende onBack(): así Android sabe si Atrás es de Hojea o sale de la app
@@ -169,11 +170,16 @@ function tick() {
   if (!R || !R.opened) return;
   const now = Date.now(), dt = Math.min(90, (now - R.tick) / 1000); R.tick = now;
   // Se detiene el conteo a los 3 minutos sin pasar página ni tocar la pantalla.
-  const on = (R.voice && R.voice.playing) || (R.vis !== false && now - R.act < 180000); R.vis = !document.hidden;
+  const vis = R.vis !== false && !document.hidden, active = vis && now - R.act < 180000;
+  const on = (R.voice && R.voice.playing) || active; R.vis = !document.hidden;
   if (!on || dt <= 0) return;
   const b = db.books[R.id]; b.time = (b.time || 0) + dt; stats.add(R.id, dt, R.pages); R.pages = 0;
   R.secs = (R.secs || 0) + dt; if (R.secs >= 60 && !R.counted) { R.counted = true; set({ sessions: (S.sessions || 0) + 1 }); }
   R.unsaved = (R.unsaved || 0) + dt; if (R.unsaved > 45) { R.unsaved = 0; patchBook(R.id, { time: b.time }); }
+  if (S.rest && active && !R.restShown) {
+    R.restSecs = (R.restSecs || 0) + dt;
+    if (R.restSecs >= REST_SECS) showRest();
+  }
 }
 
 // ---------------------------------------------------------------- voz
@@ -266,7 +272,8 @@ function settingsHtml() {
     <div class="it col"><b>Color</b><div class="pals">${pals.map(([v, n]) => { const c = scheme(v === 'system' ? env.palette : v, isDark(), false);
       return `<button class="pal${v === curPal ? ' on' : ''}" data-act="set" data-k="palette" data-v="${v}" aria-pressed="${v === curPal}"><i style="background:conic-gradient(${c.primary} 50%,${c['tertiary-container']} 0 75%,${c['secondary-container']} 0)">${v === curPal ? `<u>${icon('check')}</u>` : ''}</i>${n}</button>`; }).join('')}</div></div>
   </div></section>
-  <section class="group"><h2 class="gt">Lectura</h2><div class="set">${readingRows()}${PC ? '' : `
+  <section class="group"><h2 class="gt">Lectura</h2><div class="set">${readingRows()}
+    <div class="it" data-act="toggle" data-k="rest" role="button" tabindex="0">${icon('eye')}<div><b>Recordatorio de descanso</b><p>Cada 20 minutos de lectura continua</p></div>${sw('rest', S.rest)}</div>${PC ? '' : `
     <div class="it" data-act="toggle" data-k="awake" role="button" tabindex="0">${icon('awake')}<div><b>Mantener pantalla encendida</b><p>Solo mientras tienes un libro abierto</p></div>${sw('awake', S.awake)}</div>`}</div></section>
   ${PC ? '' : `<section class="group"><h2 class="gt">Voz</h2><div class="set">${voiceRows()}</div></section>`}
   <section class="group"><h2 class="gt">Acerca de</h2><div class="set">
@@ -279,8 +286,19 @@ function themeDots() {
     const c = k === 'auto' ? null : RT[k];
     return `<button class="${S.reader === k ? 'on' : ''}" data-act="set" data-k="reader" data-v="${k}" aria-pressed="${S.reader === k}"><i style="${c ? `background:${c.bg};color:${c.fg}` : 'background:linear-gradient(135deg,#fdfcf9 50%,#17181c 0);color:#888'}">${c ? 'Aa' : ''}</i>${n}</button>`; }).join('')}</div>`;
 }
+const warmColor = w => { const t = clamp(+w || 0, 0, 100) / 100; return `rgb(255,${Math.round(255 - 60 * t)},${Math.round(255 - 140 * t)})`; };
+const warmLabel = w => { const v = clamp(Math.round(+w || 0), 0, 100); return !v ? 'Apagado' : v <= 30 ? `Suave (${v} %)` : v <= 70 ? `Medio (${v} %)` : `Fuerte (${v} %)`; };
+function warmthRow(preview) {
+  const v = clamp(Math.round(+S.warmth || 0), 0, 100), c = readerColors();
+  const ff = S.font === 'literata' ? ';font-family:HjL,serif' : S.font === 'atkinson' ? ';font-family:HjA,sans-serif' : '';
+  return `<div class="it col"><div class="whead"><b>Filtro cálido</b><output class="wval">${warmLabel(v)}</output></div>
+    <input class="wrange" type="range" min="0" max="100" step="5" value="${v}" aria-label="Intensidad del filtro cálido" aria-valuetext="${warmLabel(v)}">
+    <div class="wscale"><span>Apagado</span><span>Fuerte</span></div>${preview ? `
+    <div class="wprev" style="background:${c.bg};color:${c.fg}${ff}"><span>Así se verá la página mientras lees de noche.</span><i class="wov"${v ? ` style="background:${warmColor(v)}"` : ' hidden'}></i></div>` : ''}</div>`;
+}
 function readingRows() {
   return `<div class="it col"><b>Color de la página</b>${themeDots()}</div>
+  ${warmthRow(!R)}
   <div class="it"><div><b>Tamaño de letra</b></div>${stepper('size', S.size, 'Letra más chica', 'Letra más grande')}</div>
   <div class="it col"><b>Tipografía</b><div class="fonts">${[['literata', 'Literata'], ['sans', 'Sans'], ['atkinson', 'Atkinson'], ['original', 'La del libro']].map(([k, n]) => `<button class="chip f-${k}${S.font === k ? ' on' : ''}" data-act="set" data-k="font" data-v="${k}" aria-pressed="${S.font === k}">${n}</button>`).join('')}</div></div>
   <div class="it"><div><b>Interlineado</b></div>${stepper('lh', S.lh.toFixed(1), 'Menos espacio', 'Más espacio')}</div>
@@ -403,16 +421,19 @@ async function openBook(id, pos) {
   popAll();
   if (b.broken) { dialog('No se pudo abrir', `<p>${ERR[b.broken]}</p>`, 'Entendido', ''); return; }
   const root = document.createElement('div'); root.id = 'reader';
-  root.innerHTML = `<div class="stage"></div><div class="foot"><span></span><span></span></div><div class="loading"><div class="cookie spin"></div></div>
+  root.innerHTML = `<div class="stage"></div><div class="foot"><span></span><span></span></div><div class="warmth" hidden></div><div class="loading"><div class="cookie spin"></div></div>
     <div class="top">${btn('closebook', 'back', 'Volver a la biblioteca')}<div class="tt"><b>${esc(b.title)}</b><small></small></div>${b.type === 'cbz' ? '' : btn('search', 'search', 'Buscar en el libro')}${PC ? btn('full', 'full', 'Pantalla completa (F11)') : btn('lock', 'lockOpen', 'Bloquear la página')}${btn('mark', 'bookmarkO', 'Agregar marcador')}</div>
+    <div class="size-hud" role="status" aria-live="polite"></div>
+    <div class="rest" role="status" aria-live="polite" hidden>${icon('eye')}<p>Descansa la vista: mira algo lejos por 20 segundos.</p><button class="ib" data-act="restclose" aria-label="Cerrar recordatorio">${icon('close')}</button></div>
     <button class="return" data-act="return" hidden>${icon('undo')}Regresar a donde estabas</button>
     <div class="bot"><div class="pl"><span></span><span></span></div><label class="sl">${wave(0, true)}<input type="range" min="0" max="1000" value="0" aria-label="Avance del libro"></label>
+      ${reflow(b) ? `<div class="qsize" role="group" aria-label="Tamaño de letra"><button class="qbtn" data-act="qsize" data-d="-1" aria-label="Letra más chica">A−</button><button class="qbtn" data-act="qsize" data-d="1" aria-label="Letra más grande">A+</button></div>` : ''}
       <div class="tools">${tool('toc', 'toc', 'Índice y marcadores', 'Índice')}${reflow(b) ? '' : tool('zoomout', 'zoomout', 'Alejar', 'Alejar') + tool('zoomin', 'zoomin', 'Acercar', 'Acercar')}${PC || b.type === 'cbz' ? '' : tool('listen', 'headphones', 'Leer en voz alta', 'Escuchar')}${tool('night', 'moon', 'Modo noche', 'Noche')}${tool('look', reflow(b) ? 'text' : 'palette', reflow(b) ? 'Texto y apariencia' : 'Color de la página', reflow(b) ? 'Texto' : 'Color')}</div></div>
     <div class="lock" data-act="locked" hidden><button class="ib tonal" data-act="unlock" aria-label="Desbloquear la página" title="Desbloquear la página">${icon('lock')}</button></div>
     <div class="float" hidden></div>`;
   document.body.appendChild(root);
   requestAnimationFrame(() => root.classList.add('in'));
-  const r = R = { id, root, chrome: false, first: true, view: null };
+  const r = R = { id, root, chrome: false, first: true, view: null, restSecs: 0, restShown: false };
   paint();
   const stage = $('.stage', root);
   const hooks = {
@@ -447,11 +468,37 @@ async function openBook(id, pos) {
 function confirmLink(u) {
   dialog('¿Abrir enlace?', `<p class="brk">${esc(u)}</p><p>Se abrirá fuera de Hojea.</p>`, 'Abrir').then(ok => ok && call('openUrl', { url: u }));
 }
+function paintWarmth() {
+  if (!R) return;
+  const w = $('.warmth', R.root); if (!w) return;
+  const v = clamp(+S.warmth || 0, 0, 100);
+  w.hidden = !v;
+  if (v) w.style.backgroundColor = warmColor(v);
+}
+function showSizeHud() {
+  if (!R) return;
+  const h = $('.size-hud', R.root); if (!h) return;
+  h.textContent = String(S.size);
+  h.classList.add('in');
+  clearTimeout(R.hudT);
+  R.hudT = setTimeout(() => h.classList.remove('in'), 1200);
+}
+function showRest() {
+  if (!R || R.restShown) return;
+  R.restShown = true;
+  const el = $('.rest', R.root); if (!el) return;
+  el.hidden = false;
+  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in')));
+}
 function paint() {
   if (!R) return;
   const c = readerColors();
   R.root.style.cssText = `--rbg:${c.bg};--rfg:${c.fg};` + cssVars(scheme(source(), c.dark, false));
   const n = $('[data-act=night]', R.root); n.innerHTML = icon(c.dark ? 'sun' : 'moon') + `<span>${c.dark ? 'Día' : 'Noche'}</span>`; n.setAttribute('aria-label', c.dark ? 'Modo día' : 'Modo noche');
+  const dn = $('[data-act=qsize][data-d="-1"]', R.root), up = $('[data-act=qsize][data-d="1"]', R.root);
+  if (dn) dn.disabled = S.size <= LIM.size[0];
+  if (up) up.disabled = S.size >= LIM.size[1];
+  paintWarmth();
   bars();
 }
 function chrome(on) { R.chrome = on; R.root.classList.toggle('chrome', on); if (on) moved(true); bars(); }
@@ -495,7 +542,7 @@ function delMark(id) {
 function closeBook() {
   if (!R) return;
   tick(); if (R.voice) R.voice.stop();
-  save(); clearTimeout(R.saveT); clearTimeout(R.retT);
+  save(); clearTimeout(R.saveT); clearTimeout(R.retT); clearTimeout(R.hudT);
   patchBook(R.id, { time: db.books[R.id].time || 0 }); stats.flush();
   const r = R; R = null;
   try { r.view.destroy(); } catch (e) { console.error(e); }
@@ -509,7 +556,7 @@ function tocSheet(which = 'toc') {
       : ms.length ? `<div class="set">${markRows(ms)}</div>` : `<p class="none">No tienes notas ni marcadores en este libro. ${PC ? 'Selecciona un texto' : 'Mantén presionada una palabra'} para subrayar.</p>`}</div>`, 'tall');
   const on = $('.tc.on', el); if (on) on.scrollIntoView({ block: 'center' });
 }
-const lookHtml = () => (!reflow(db.books[R.id]) ? `<h2>Color de la página</h2><div class="set"><div class="it col">${themeDots()}</div></div><p class="dim pad">${db.books[R.id].type === 'cbz' ? 'En un cómic solo cambia el fondo, no los colores del dibujo.' : 'En un PDF el tamaño de letra es fijo.'} Acerca con dos dedos o con doble toque.</p>` : `<h2>Texto y apariencia</h2><div class="set">${readingRows()}</div>`);
+const lookHtml = () => (!reflow(db.books[R.id]) ? `<h2>Color de la página</h2><div class="set"><div class="it col">${themeDots()}</div>${warmthRow(false)}</div><p class="dim pad">${db.books[R.id].type === 'cbz' ? 'En un cómic solo cambia el fondo, no los colores del dibujo.' : 'En un PDF el tamaño de letra es fijo.'} Acerca con dos dedos o con doble toque.</p>` : `<h2>Texto y apariencia</h2><div class="set">${readingRows()}</div>`);
 
 // ---------------------------------------------------------------- buscar y bloquear
 function lockPage(on) {
@@ -567,6 +614,8 @@ const ACT = {
   set: d => { set({ [d.k]: d.v }); settingChanged(d.k); },
   toggle: d => { set({ [d.k]: !S[d.k] }); settingChanged(d.k); },
   step: d => { const [a, b, s] = LIM[d.k]; set({ [d.k]: clamp(+(S[d.k] + s * d.d).toFixed(1), a, b) }); settingChanged(d.k); },
+  qsize: d => { const [a, b, s] = LIM.size, next = clamp(+(S.size + s * d.d).toFixed(1), a, b); if (next !== S.size) { set({ size: next }); settingChanged('size'); } showSizeHud(); },
+  restclose: () => { if (!R) return; R.restShown = false; R.restSecs = 0; const el = $('.rest', R.root); if (el) { el.classList.remove('in'); setTimeout(() => { if (R && !R.restShown) el.hidden = true; }, 220); } },
   notef: d => { noteFilter = d.k; render(true); }, sharenotes: d => shareNotes(d.id),
   range: d => { range = d.k; bar = -1; render(true); }, bar: d => { bar = +d.i; render(true); },
   hl: d => addHighlight(d.k), hlnote: () => { const m = addHighlight(S.hl); if (m) editNote(m.id); },
@@ -612,12 +661,22 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
   if (e.target.id === 'fq') { clearTimeout(findT); const q = e.target.value; findT = setTimeout(() => runSearch(q), 300); return; }
   if (e.target.id === 'q') { query = e.target.value; $('#shelf').innerHTML = shelfHtml(); return; }
-  if (R && e.target.type === 'range') {
+  if (e.target.classList.contains('wrange')) {
+    const v = clamp(+e.target.value, 0, 100), box = e.target.closest('.it');
+    S.warmth = v; e.target.setAttribute('aria-valuetext', warmLabel(v));
+    const out = $('.wval', box); if (out) out.textContent = warmLabel(v);
+    const ov = $('.wov', box); if (ov) { ov.hidden = !v; if (v) ov.style.backgroundColor = warmColor(v); }
+    paintWarmth(); return;
+  }
+  if (R && e.target.closest('.sl')) {
     R.sliding = true; const p = e.target.value / 1000;
     $('.sl .wave', R.root).style.setProperty('--p', p); $('.pl', R.root).children[0].textContent = R.view.seekLabel(p); $('.pl', R.root).children[1].textContent = pct(p);
   }
 });
-document.addEventListener('change', e => { if (R && e.target.type === 'range') { R.sliding = false; R.view.seek(e.target.value / 1000); } });
+document.addEventListener('change', e => {
+  if (e.target.classList.contains('wrange')) { const v = clamp(+e.target.value, 0, 100); set({ warmth: v }); paintWarmth(); return; }
+  if (R && e.target.closest('.sl')) { R.sliding = false; R.view.seek(e.target.value / 1000); }
+});
 function pcKey(e) { // teclas de ventana; las del navegador (recargar, imprimir) no aplican en una app
   const k = e.key.toLowerCase(), ctrl = e.ctrlKey || e.metaKey;
   if (k === 'f11') call('full');

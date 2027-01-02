@@ -172,7 +172,7 @@ cd web && npm install && cd ..
 KS=/ruta/hojea.keystore KS_PASS=... ./build.sh
 ```
 
-El APK firmado queda en `dist/Hojea-1.2.0.apk`. Con `DEBUG=1` genera un APK depurable para el emulador.
+El APK firmado queda en `dist/Hojea-1.3.0.apk`. Con `DEBUG=1` genera un APK depurable para el emulador.
 
 > [!NOTE]
 > Guarda `hojea.keystore` y su contraseña fuera del repositorio. Sin esa llave no se puede actualizar una app ya instalada.
